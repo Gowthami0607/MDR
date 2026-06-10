@@ -1,0 +1,433 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Analytics Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- ═══════════ EXISTING KPI CARDS ═══════════ -->
+<div class="kpi-grid">
+  <div class="kpi-card kpi-blue" data-aos="fade-up">
+    <div class="kpi-icon"><i class="bi bi-people-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-label">Active Persons</div>
+      <div class="kpi-value" id="kpiActivePersons">{{ active_persons }}</div>
+      <div class="kpi-sub">Live tracking</div>
+    </div>
+    <div class="kpi-sparkline"><canvas id="spActive"></canvas></div>
+  </div>
+
+  <div class="kpi-card kpi-red" data-aos="fade-up" data-aos-delay="80">
+    <div class="kpi-icon"><i class="bi bi-person-x-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-label">MDR Detections</div>
+      <div class="kpi-value" id="kpiMDR">{{ patients|length }}</div>
+      <div class="kpi-sub">Registered patients</div>
+    </div>
+    <div class="kpi-sparkline"><canvas id="spMDR"></canvas></div>
+  </div>
+
+  <div class="kpi-card kpi-orange" data-aos="fade-up" data-aos-delay="160">
+    <div class="kpi-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-label">High-Risk Contacts</div>
+      <div class="kpi-value" id="kpiHighRisk">{{ high_risk_contacts|length }}</div>
+      <div class="kpi-sub">Score ≥ 61%</div>
+    </div>
+    <div class="kpi-sparkline"><canvas id="spHighRisk"></canvas></div>
+  </div>
+
+  <div class="kpi-card kpi-green" data-aos="fade-up" data-aos-delay="240">
+    <div class="kpi-icon"><i class="bi bi-clipboard2-pulse-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-label">Contacts Today</div>
+      <div class="kpi-value" id="kpiToday">{{ contacts_today }}</div>
+      <div class="kpi-sub">All events</div>
+    </div>
+    <div class="kpi-sparkline"><canvas id="spToday"></canvas></div>
+  </div>
+</div>
+
+<!-- ═══════════ NEW MDR RISK WIDGETS (seamlessly appended) ═══════════ -->
+<div class="row g-3 mt-2 mb-1" id="mdrWidgetsRow">
+
+  <div class="col-6 col-md-3">
+    <div class="dash-card" style="border-bottom:3px solid var(--danger);padding:16px 18px;">
+      <div style="color:var(--danger);font-size:18px;margin-bottom:6px;"><i class="bi bi-exclamation-octagon-fill"></i></div>
+      <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;" id="wHigh">—</div>
+      <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">High MDR Risk</div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="dash-card" style="border-bottom:3px solid var(--warning);padding:16px 18px;">
+      <div style="color:var(--warning);font-size:18px;margin-bottom:6px;"><i class="bi bi-exclamation-triangle-fill"></i></div>
+      <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;" id="wMod">—</div>
+      <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">Moderate Risk</div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="dash-card" style="border-bottom:3px solid var(--success);padding:16px 18px;">
+      <div style="color:var(--success);font-size:18px;margin-bottom:6px;"><i class="bi bi-shield-check-fill"></i></div>
+      <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;" id="wLow">—</div>
+      <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">Low Risk</div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="dash-card" style="border-bottom:3px solid #a855f7;padding:16px 18px;">
+      <div style="color:#a855f7;font-size:18px;margin-bottom:6px;"><i class="bi bi-bell-fill"></i></div>
+      <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;" id="wAlerts">—</div>
+      <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">Active Alerts</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════ CHARTS ROW ═══════════ -->
+<div class="row g-4 mt-1">
+
+  <!-- Risk Distribution Doughnut -->
+  <div class="col-xl-4 col-lg-5">
+    <div class="dash-card h-100">
+      <div class="dash-card-header">
+        <span><i class="bi bi-pie-chart-fill me-2 text-primary"></i>Risk Distribution</span>
+      </div>
+      <div class="dash-card-body d-flex align-items-center justify-content-center" style="height:260px">
+        <canvas id="riskDoughnut"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Model Performance -->
+  <div class="col-xl-4 col-lg-7">
+    <div class="dash-card h-100">
+      <div class="dash-card-header">
+        <span><i class="bi bi-cpu-fill me-2 text-primary"></i>ML Model Metrics</span>
+        <span class="badge-model">{{ model_metrics.get('model_type','N/A') }}</span>
+      </div>
+      <div class="dash-card-body" style="height:260px">
+        <div id="metricsWarning" class="small text-warning mb-2" style="display:none;"></div>
+        <canvas id="metricsRadar"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- MDR Risk Trend (NEW) -->
+  <div class="col-xl-4 col-12">
+    <div class="dash-card h-100">
+      <div class="dash-card-header">
+        <span><i class="bi bi-graph-up-arrow me-2 text-primary"></i>MDR Risk Trend</span>
+        <a href="{{ url_for('mdr.risk_dashboard') }}" class="dash-link">Full Analytics →</a>
+      </div>
+      <div class="dash-card-body" style="height:260px">
+        <canvas id="mdrTrendLine"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════ ALERTS + CONTACT TABLE ═══════════ -->
+<div class="row g-4 mt-1">
+
+  <!-- Live Alerts -->
+  <div class="col-xl-5">
+    <div class="dash-card">
+      <div class="dash-card-header">
+        <span><i class="bi bi-bell-fill me-2 text-danger"></i>Live Alerts</span>
+        <a href="{{ url_for('dashboard.alerts') }}" class="dash-link">View all</a>
+      </div>
+      <div class="dash-card-body p-0">
+        <div class="alert-feed" id="alertFeed">
+          {% for a in alerts %}
+          <div class="alert-row alert-row-{{ a.get('type','info') }}">
+            <div class="alert-dot"></div>
+            <div class="alert-content">
+              <div class="alert-msg">{{ a.get('message','') }}</div>
+              <div class="alert-meta">
+                <span class="risk-badge risk-pill-{{ a.get('extra', {}).get('risk_level', 'medium')|lower }}">
+                  Risk {{ "%.0f"|format(a.get('risk_score',0)*100) }}%
+                </span>
+                {% if (a.get('duplicate_count',1)|int) > 1 %}
+                <span class="badge bg-warning text-dark ms-2">x{{ a.get('duplicate_count',1) }}</span>
+                {% endif %}
+                <span class="alert-time">{{ a.get('timestamp','')[:16] }}</span>
+              </div>
+            </div>
+          </div>
+          {% else %}
+          <div class="empty-state"><i class="bi bi-check-circle-fill text-success"></i> No alerts</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Contacts -->
+  <div class="col-xl-7">
+    <div class="dash-card">
+      <div class="dash-card-header">
+        <span><i class="bi bi-people-fill me-2 text-primary"></i>Recent Contact Events</span>
+        {% if current_user.role in ['admin','super_admin','doctor','infection_control_officer'] %}
+        <a href="{{ url_for('reports.download_csv') }}" class="dash-link">
+          <i class="bi bi-download me-1"></i>CSV
+        </a>
+        {% endif %}
+      </div>
+      <div class="dash-card-body p-0">
+        <div class="table-responsive">
+          <table class="dash-table">
+            <thead>
+              <tr>
+                <th>Person A</th><th>Person B</th><th>MDR?</th>
+                <th>Duration</th><th>Distance</th><th>Risk</th><th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="contactsTableBody">
+              {% for c in recent_contacts %}
+              {% set cd = c.to_dict() %}
+              <tr class="contact-row">
+                <td>{{ cd.person_a_name or cd.person_a_id or 'Unknown' }}</td>
+                <td>{{ cd.person_b_name or cd.person_b_id or 'Unknown' }}</td>
+                <td>
+                  {% if cd.person_b_is_mdr %}
+                    <span class="badge bg-danger">MDR</span>
+                  {% else %}
+                    <span class="badge bg-secondary">No</span>
+                  {% endif %}
+                </td>
+                <td>{{ cd.duration_seconds }}s</td>
+                <td>{{ "%.2f"|format((cd.distance_meters or 0)|float) }}m</td>
+                <td>
+                  <span class="risk-pill risk-pill-{{ cd.risk_level|lower }}">
+                    {{ cd.risk_level }}
+                    <small>{{ "%.0f"|format(cd.risk_score*100) }}%</small>
+                  </span>
+                </td>
+                <td class="text-muted small">{{ cd.timestamp[:16] }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="7" class="text-center text-muted py-4">No contact events yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════ MDR PATIENTS LIST ═══════════ -->
+<div class="row g-4 mt-1 mb-4">
+  <div class="col-12">
+    <div class="dash-card">
+      <div class="dash-card-header">
+        <span><i class="bi bi-person-vcard-fill me-2 text-danger"></i>Registered MDR Patients</span>
+        {% if current_user.role in ['admin','super_admin','doctor','ward_admin'] %}
+        <div style="display:flex;gap:8px;">
+          <a href="{{ url_for('mdr.risk_dashboard') }}" class="btn-add-patient" style="background:rgba(37,99,235,.15);color:var(--accent-light);">
+            <i class="bi bi-speedometer2 me-1"></i>Risk Analytics
+          </a>
+          <a href="{{ url_for('dashboard.register_patient') }}" class="btn-add-patient">
+            <i class="bi bi-plus-circle-fill me-1"></i>Register New
+          </a>
+        </div>
+        {% endif %}
+      </div>
+      <div class="dash-card-body">
+        <div class="patient-grid" id="patientGrid">
+          {% for p in patients %}
+          {% set pd = p.to_dict() %}
+          <div class="patient-chip" id="pchip_{{ pd.patient_id }}">
+            <div class="patient-avatar">{{ pd.name[0]|upper }}</div>
+            <div class="patient-info">
+              <div class="patient-name">
+                <a href="{{ url_for('dashboard.patient_profile', patient_id=pd.id) }}" class="text-decoration-none text-reset">
+                  {{ pd.name }}
+                </a>
+              </div>
+              <div class="patient-meta">{{ pd.mdr_type }} · {{ pd.ward }}</div>
+            </div>
+            <!-- MDR risk badge will be injected here by JS -->
+            <span class="badge bg-danger ms-auto">MDR</span>
+          </div>
+          {% else %}
+          <div class="empty-state">No MDR patients registered yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Chart Data from Jinja ─────────────────────────────────────────────────────
+const levelCounts  = {{ level_counts | tojson }};
+const modelMetrics = {{ model_metrics | tojson }};
+
+// ── Risk Doughnut ─────────────────────────────────────────────────────────────
+new Chart(document.getElementById('riskDoughnut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Low','Medium','High','Critical'],
+    datasets: [{
+      data: [levelCounts.Low||0, levelCounts.Medium||0, levelCounts.High||0, levelCounts.Critical||0],
+      backgroundColor: ['#20c997','#ffc107','#fd7e14','#dc3545'],
+      borderWidth: 0, hoverOffset: 8,
+    }]
+  },
+  options: {
+    cutout: '72%',
+    plugins: { legend:{ position:'right', labels:{color:'#cdd5e0',font:{size:12}} } }
+  }
+});
+
+// ── Metrics Radar ─────────────────────────────────────────────────────────────
+const metricValues = [
+  Number(modelMetrics.accuracy||0), Number(modelMetrics.precision||0),
+  Number(modelMetrics.recall||0),   Number(modelMetrics.f1_score||0),
+  Number(modelMetrics.roc_auc||0),
+];
+const reliable = modelMetrics.is_clinically_reliable !== false;
+if (!reliable) {
+  const warn = document.getElementById('metricsWarning');
+  if (warn) { warn.style.display='block'; warn.textContent = modelMetrics.quality_warning||'Model not clinically reliable yet.'; }
+}
+new Chart(document.getElementById('metricsRadar'), {
+  type: 'radar',
+  data: {
+    labels: ['Accuracy','Precision','Recall','F1 Score','ROC AUC'],
+    datasets: [{
+      label: modelMetrics.model_type || 'Model',
+      data: metricValues.map(v => (v||0)*100),
+      backgroundColor:'rgba(13,110,253,0.15)', borderColor:'#0d6efd', pointBackgroundColor:'#0d6efd', borderWidth:2,
+    }]
+  },
+  options: {
+    scales: {
+      r: {
+        min:0, max:100,
+        ticks:{color:'#6c757d',stepSize:25}, grid:{color:'rgba(255,255,255,0.08)'},
+        pointLabels:{color:'#cdd5e0',font:{size:11}},
+      }
+    },
+    plugins:{legend:{labels:{color:'#cdd5e0'}}}
+  }
+});
+
+// ── MDR Trend Chart (NEW) ─────────────────────────────────────────────────────
+(async () => {
+  try {
+    const resp = await fetch('/mdr/api/dashboard-stats');
+    const data = await resp.json();
+    const trend = data.trend || { labels:[], high:[], moderate:[], low:[] };
+    const stats = data.stats || {};
+
+    // Update widgets
+    document.getElementById('wHigh').textContent   = stats.high_risk ?? '—';
+    document.getElementById('wMod').textContent    = stats.moderate_risk ?? '—';
+    document.getElementById('wLow').textContent    = stats.low_risk ?? '—';
+    document.getElementById('wAlerts').textContent = stats.active_alerts ?? '—';
+
+    const labels = trend.labels.length ? trend.labels : ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const highD  = trend.high.length   ? trend.high   : new Array(labels.length).fill(0);
+    const modD   = trend.moderate.length ? trend.moderate : new Array(labels.length).fill(0);
+    const lowD   = trend.low.length    ? trend.low    : new Array(labels.length).fill(0);
+
+    new Chart(document.getElementById('mdrTrendLine'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label:'High',     data:highD, borderColor:'#ef4444', backgroundColor:'rgba(239,68,68,0.1)',  fill:true, tension:0.4, pointRadius:3 },
+          { label:'Moderate', data:modD,  borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,0.08)',fill:true, tension:0.4, pointRadius:3 },
+          { label:'Low',      data:lowD,  borderColor:'#10b981', backgroundColor:'rgba(16,185,129,0.07)',fill:true, tension:0.4, pointRadius:3 },
+        ],
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        scales: {
+          x:{ ticks:{color:'#6c757d',maxTicksLimit:7}, grid:{color:'rgba(255,255,255,0.05)'} },
+          y:{ ticks:{color:'#6c757d'}, grid:{color:'rgba(255,255,255,0.05)'}, beginAtZero:true },
+        },
+        plugins:{ legend:{labels:{color:'#cdd5e0',font:{size:11}}} },
+      }
+    });
+
+    // Overlay MDR risk badges on patient chips
+    const predsResp = await fetch('/mdr/api/all-predictions');
+    const predsData = await predsResp.json();
+    const preds = predsData.predictions || [];
+    preds.forEach(pred => {
+      const chip = document.getElementById(`pchip_${pred.patient_id}`);
+      if (!chip) return;
+      const lvl = (pred.risk_level || 'Low').toLowerCase();
+      const colorMap = { low:'success', moderate:'warning', high:'danger' };
+      const col = colorMap[lvl] || 'secondary';
+      // Find or create MDR risk badge
+      let riskBadge = chip.querySelector('.mdr-risk-overlay');
+      if (!riskBadge) {
+        riskBadge = document.createElement('span');
+        riskBadge.className = 'mdr-risk-overlay badge ms-1';
+        chip.appendChild(riskBadge);
+      }
+      riskBadge.className = `mdr-risk-overlay badge bg-${col} ms-1`;
+      riskBadge.textContent = `AI: ${Math.round(pred.ai_risk_pct || 0)}%`;
+    });
+
+  } catch(err) { console.warn('MDR trend load error', err); }
+})();
+
+// ── SocketIO live updates ─────────────────────────────────────────────────────
+const socket = io();
+socket.on('connect', () => socket.emit('request_stats'));
+
+socket.on('stats_update', d => {
+  document.getElementById('kpiActivePersons').textContent = d.active_persons ?? '—';
+  document.getElementById('kpiHighRisk').textContent      = d.high_risk_count ?? '—';
+  document.getElementById('kpiToday').textContent         = d.contacts_today ?? '—';
+});
+
+socket.on('new_alert', alert => {
+  const feed = document.getElementById('alertFeed');
+  const normMsg = (alert.message||'').trim().toLowerCase();
+  const existing = [...feed.querySelectorAll('.alert-row')].find(row =>
+    (row.querySelector('.alert-msg')?.textContent||'').trim().toLowerCase() === normMsg
+  );
+  if (existing) {
+    let dupBadge = existing.querySelector('.dup-badge');
+    let count = dupBadge ? Number(dupBadge.dataset.count||'1') : 1;
+    count++;
+    if (!dupBadge) {
+      dupBadge = document.createElement('span');
+      dupBadge.className = 'badge bg-warning text-dark ms-2 dup-badge';
+      existing.querySelector('.alert-meta')?.prepend(dupBadge);
+    }
+    dupBadge.dataset.count = String(count);
+    dupBadge.textContent = `x${count}`;
+    return;
+  }
+  const div = document.createElement('div');
+  div.className = 'alert-row alert-row-new';
+  div.innerHTML = `
+    <div class="alert-dot"></div>
+    <div class="alert-content">
+      <div class="alert-msg">${alert.message}</div>
+      <div class="alert-meta">
+        <span class="risk-badge risk-pill-${(alert.risk_level||'medium').toLowerCase()}">Risk ${Math.round(alert.risk_score*100)}%</span>
+        <span class="alert-time">just now</span>
+      </div>
+    </div>`;
+  feed.prepend(div);
+  const badge = document.getElementById('sidebarAlertCount');
+  badge.textContent = parseInt(badge.textContent||0)+1;
+});
+
+setInterval(() => socket.emit('request_stats'), 15000);
+</script>
+{% endblock %}

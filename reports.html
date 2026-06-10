@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports & Exports{% endblock %}
+{% block head %}
+<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="dash-card mb-4">
+  <div class="dash-card-header">
+    <span><i class="bi bi-funnel-fill me-2 text-primary"></i>Filter Reports</span>
+  </div>
+  <div class="dash-card-body">
+    <form class="row g-3" method="GET" action="{{ url_for('reports.index') }}">
+      <div class="col-md-3">
+        <label class="form-label">Start Date</label>
+        <input type="date" class="form-control" name="start_date" value="{{ filters.start_date }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">End Date</label>
+        <input type="date" class="form-control" name="end_date" value="{{ filters.end_date }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Risk Level</label>
+        <select class="form-select" name="risk_level">
+          <option value="">All</option>
+          {% for level in ['Low','Medium','High','Critical'] %}
+          <option value="{{ level }}" {% if filters.risk_level == level %}selected{% endif %}>{{ level }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Patient / Person</label>
+        <input type="text" class="form-control" name="patient" placeholder="Name or ID" value="{{ filters.patient }}">
+      </div>
+      <div class="col-md-1 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary w-100">Apply</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="report-export-card report-csv">
+      <div class="report-export-icon"><i class="bi bi-filetype-csv"></i></div>
+      <div>
+        <div class="report-export-title">CSV Export</div>
+        <div class="report-export-desc">Download all contact events as a comma-separated file for Excel or data analysis.</div>
+      </div>
+      <a href="{{ url_for('reports.download_csv') }}" class="btn-download btn-download-csv">
+        <i class="bi bi-download me-2"></i>Download CSV
+      </a>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="report-export-card report-pdf">
+      <div class="report-export-icon"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+      <div>
+        <div class="report-export-title">PDF Report</div>
+        <div class="report-export-desc">Branded PDF report with risk summary table, hospital logo, and executive summary.</div>
+      </div>
+      <a href="{{ url_for('reports.download_pdf') }}" class="btn-download btn-download-pdf">
+        <i class="bi bi-download me-2"></i>Download PDF
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="dash-card mb-4">
+  <div class="dash-card-header">
+    <span><i class="bi bi-diagram-3-fill me-2 text-primary"></i>Contact Tracing Network</span>
+  </div>
+  <div class="dash-card-body">
+    <div id="contactNetwork" style="height: 360px;"></div>
+    <div class="small text-muted mt-2">Nodes are people; thicker links indicate repeated contact chains.</div>
+  </div>
+</div>
+
+<div class="dash-card">
+  <div class="dash-card-header">
+    <span><i class="bi bi-table me-2 text-primary"></i>Recent Contact Events ({{ contacts|length }})</span>
+  </div>
+  <div class="dash-card-body p-0">
+    <div class="table-responsive">
+      <table class="dash-table">
+        <thead>
+          <tr>
+            <th>Person A</th><th>Person B</th><th>MDR?</th>
+            <th>Duration</th><th>Distance</th><th>Risk Score</th><th>Level</th>
+            <th>SHAP Reasons</th><th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in contacts %}
+          {% set cd = c.to_dict() %}
+          <tr>
+            <td>{{ cd.person_a_name or cd.person_a_id or 'Unknown' }}</td>
+            <td>{{ cd.person_b_name or cd.person_b_id or 'Unknown' }}</td>
+            <td>{% if cd.person_b_is_mdr %}<span class="badge bg-danger">Yes</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+            <td>{{ cd.duration_seconds }}s</td>
+            <td>{{ "%.2f"|format((cd.distance_meters or 0)|float) }}m</td>
+            <td>{{ "%.1f"|format(cd.risk_score*100) }}%</td>
+            <td><span class="risk-pill risk-pill-{{ cd.risk_level|lower }}">{{ cd.risk_level }}</span></td>
+            <td class="small text-muted">{{ (cd.shap_reasons[:2]|join(', ')) if cd.shap_reasons else '—' }}</td>
+            <td class="small text-muted">{{ cd.timestamp[:16] }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="9" class="text-center text-muted py-4">No contact data yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const nodes = {{ network_nodes | tojson }};
+const edges = {{ network_edges | tojson }};
+if (nodes.length && edges.length && typeof vis !== 'undefined') {
+  const container = document.getElementById('contactNetwork');
+  const data = {
+    nodes: new vis.DataSet(nodes.map(n => ({ id: n.id, label: n.label, shape: 'dot', size: 12 }))),
+    edges: new vis.DataSet(edges.map(e => ({ from: e.from, to: e.to, width: Math.min(10, 1 + e.value), label: String(e.value) }))),
+  };
+  const options = {
+    nodes: { font: { color: '#d7dee9' } },
+    edges: { color: { color: '#4f8cff' }, smooth: true, font: { color: '#b9c3d2' } },
+    physics: { stabilization: true },
+  };
+  new vis.Network(container, data, options);
+} else {
+  const container = document.getElementById('contactNetwork');
+  if (container) container.innerHTML = '<div class="text-muted">No contact graph data for selected filters.</div>';
+}
+</script>
+{% endblock %}

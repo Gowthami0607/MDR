@@ -1,0 +1,415 @@
+
+/* ═══════════════════════════════════════════════════════════════
+   MDR ENHANCEMENT STYLES — append to existing style.css
+   (All new styles prefixed/scoped to avoid conflicts)
+═══════════════════════════════════════════════════════════════ */
+
+/* ── MDR Nav item in sidebar ─────────────────────────────────── */
+.nav-item.mdr-nav {
+  background: linear-gradient(135deg, rgba(239,68,68,0.08), rgba(245,158,11,0.05));
+  border: 1px solid rgba(239,68,68,0.2);
+  margin-top: 4px;
+}
+.nav-item.mdr-nav:hover {
+  background: rgba(239,68,68,0.15);
+  border-color: rgba(239,68,68,0.4);
+}
+.nav-item.mdr-nav.active {
+  background: linear-gradient(135deg, #ef4444, #f97316);
+  border-color: transparent;
+  box-shadow: 0 4px 16px rgba(239,68,68,0.35);
+}
+
+/* MDR risk badge overlay on patient chips */
+.mdr-risk-overlay {
+  font-size: 10px !important;
+  padding: 2px 7px !important;
+  border-radius: 5px !important;
+  font-weight: 700 !important;
+}
+
+/* ── Hourly contacts line chart ──────────────────────────────── */
+#hourlyNoData { display: none; }
+
+/* ── Risk pills (extended) ───────────────────────────────────── */
+.risk-pill-moderate {
+  background: rgba(245,158,11,.15);
+  color: var(--warning);
+  border: 1px solid rgba(245,158,11,.3);
+}
+
+/* ── Registration form enhancements ──────────────────────────── */
+.register-info-banner {
+  background: rgba(16,185,129,.08);
+  border: 1px solid rgba(16,185,129,.25);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+}
+
+.file-drop-zone {
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 28px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+  background: var(--bg-input);
+  position: relative;
+}
+.file-drop-zone:hover, .file-drop-zone.dragging {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+.file-drop-zone i { font-size: 32px; color: var(--text-muted); margin-bottom: 8px; display: block; }
+.file-drop-zone p { margin: 0; color: var(--text-secondary); font-size: 13px; }
+.file-input-hidden {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 1;
+}
+
+.form-control-custom {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 10px 14px;
+  font-size: 14px;
+  transition: border-color .2s, box-shadow .2s;
+  outline: none;
+  font-family: 'DM Sans', sans-serif;
+}
+.form-control-custom:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.form-control-custom::placeholder { color: var(--text-muted); }
+
+.form-label-custom {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  display: block;
+}
+
+/* ── Dashboard card extensions ───────────────────────────────── */
+.dash-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.dash-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 14px;
+}
+.dash-card-body { padding: 18px; }
+.dash-link {
+  font-size: 12px;
+  color: var(--accent-light);
+  font-weight: 500;
+  transition: color .15s;
+}
+.dash-link:hover { color: var(--accent); }
+
+.badge-model {
+  background: var(--accent-dim);
+  color: var(--accent-light);
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* ── Dash table ───────────────────────────────────────────────── */
+.dash-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.dash-table thead th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  white-space: nowrap;
+}
+.dash-table tbody tr { transition: background .15s; }
+.dash-table tbody tr:hover { background: var(--bg-card-hover); }
+.dash-table tbody td {
+  padding: 10px 14px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+/* ── Alert feed ───────────────────────────────────────────────── */
+.alert-feed { max-height: 320px; overflow-y: auto; }
+.alert-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  transition: background .15s;
+}
+.alert-row:hover { background: var(--bg-card-hover); }
+.alert-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  flex-shrink: 0;
+  margin-top: 4px;
+  animation: pulse-dot 2s infinite;
+}
+.alert-row-new .alert-dot { background: var(--warning); }
+.alert-content { flex: 1; min-width: 0; }
+.alert-msg { font-size: 13px; font-weight: 500; color: var(--text-primary); word-break: break-word; }
+.alert-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+.alert-time { font-size: 11px; color: var(--text-muted); }
+
+/* ── Patient grid ─────────────────────────────────────────────── */
+.patient-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.patient-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: all .2s;
+}
+.patient-chip:hover { border-color: var(--accent); background: var(--bg-card-hover); }
+.patient-avatar {
+  width: 36px; height: 36px;
+  background: var(--accent);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 14px;
+  flex-shrink: 0;
+}
+.patient-name { font-size: 13px; font-weight: 600; }
+.patient-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* ── KPI grid & cards ─────────────────────────────────────────── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+.kpi-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+  overflow: hidden;
+  transition: all .2s;
+}
+.kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.kpi-icon {
+  font-size: 24px;
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.kpi-card.kpi-blue .kpi-icon  { background: rgba(37,99,235,.15);  color: var(--accent-light); }
+.kpi-card.kpi-red .kpi-icon   { background: rgba(239,68,68,.15);  color: var(--danger); }
+.kpi-card.kpi-orange .kpi-icon{ background: rgba(245,158,11,.15); color: var(--warning); }
+.kpi-card.kpi-green .kpi-icon { background: rgba(16,185,129,.15); color: var(--success); }
+.kpi-value {
+  font-family: 'Syne', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+}
+.kpi-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+.kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.kpi-sparkline { position: absolute; right: 16px; bottom: 12px; width: 64px; height: 32px; opacity: 0.5; }
+.kpi-body { flex: 1; }
+
+/* ── Risk pill / badge ────────────────────────────────────────── */
+.risk-pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.risk-pill-low, .risk-badge.risk-pill-low       { background: rgba(16,185,129,.15);  color: var(--success); }
+.risk-pill-medium, .risk-badge.risk-pill-medium  { background: rgba(245,158,11,.15); color: var(--warning); }
+.risk-pill-high, .risk-badge.risk-pill-high      { background: rgba(239,68,68,.15);  color: var(--danger); }
+.risk-pill-critical, .risk-badge.risk-pill-critical { background: rgba(239,68,68,.25); color: var(--danger); border: 1px solid rgba(239,68,68,.4); }
+.risk-badge { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 8px; }
+
+/* ── Buttons ──────────────────────────────────────────────────── */
+.btn-add-patient {
+  background: rgba(37,99,235,.15);
+  color: var(--accent-light);
+  border: 1px solid rgba(37,99,235,.3);
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.btn-add-patient:hover {
+  background: rgba(37,99,235,.25);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.btn-ghost {
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+  text-decoration: none;
+  display: inline-block;
+}
+.btn-ghost:hover { color: var(--text-primary); border-color: var(--accent); }
+
+.btn-auth {
+  width: 100%;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: .85rem 1.5rem;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.3px;
+  transition: all .2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-auth:hover {
+  background: var(--accent-light);
+  box-shadow: 0 6px 20px var(--accent-glow);
+  transform: translateY(-1px);
+}
+
+/* ── Topbar ───────────────────────────────────────────────────── */
+.topbar {
+  height: var(--topbar-h);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.topbar-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  flex: 1;
+}
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(16,185,129,.12);
+  border: 1px solid rgba(16,185,129,.3);
+  border-radius: 99px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--success);
+}
+.pulse-dot {
+  width: 7px; height: 7px;
+  background: var(--success);
+  border-radius: 50%;
+  animation: pulse-dot 2s infinite;
+}
+@keyframes pulse-dot {
+  0%,100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.85); }
+}
+.topbar-time { font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.sidebar-toggle {
+  background: none; border: none; color: var(--text-primary);
+  font-size: 20px; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: all .2s;
+}
+.sidebar-toggle:hover { background: var(--accent-dim); }
+
+/* ── Content area ─────────────────────────────────────────────── */
+.content-area { padding: 24px; }
+.main-wrap.sidebar-collapsed { margin-left: 0; }
+
+/* ── Empty state ──────────────────────────────────────────────── */
+.empty-state {
+  padding: 32px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.empty-state i { font-size: 24px; }
+
+/* ── Flash / custom alert ─────────────────────────────────────── */
+.custom-alert {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+/* ── Responsive tweaks ───────────────────────────────────────── */
+@media (max-width: 768px) {
+  .main-wrap { margin-left: 0; }
+  .sidebar { transform: translateX(calc(-1 * var(--sidebar-w))); }
+  .sidebar.mobile-open { transform: translateX(0); }
+  .kpi-grid { grid-template-columns: 1fr 1fr; }
+  .mdr-kpi-grid { grid-template-columns: 1fr 1fr; }
+  .content-area { padding: 16px; }
+}
+
+/* ── fw-600 helper ────────────────────────────────────────────── */
+.fw-600 { font-weight: 600; }

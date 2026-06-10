@@ -1,0 +1,3 @@
+timestamp,session_id,track_id,risk_level,risk_score,distance_meters,duration_seconds,mdr_patient_name,ward,camera_id,image_path
+2026-05-28T08:53:46.898140,nwBritzdzvN6FsfhAAAT,T2,Medium,0.54,0.0,30.0,Kushbu Choudhary,general_ward,cam_01,at_risk_captures\2026-05-28\20260528_085346_T2_Medium_general_ward.jpg
+2026-05-28T08:55:09.692933,nwBritzdzvN6FsfhAAAT,T12,Medium,0.54,0.0,30.0,Kushbu Choudhary,general_ward,cam_01,at_risk_captures\2026-05-28\20260528_085509_T12_Medium_general_ward.jpg

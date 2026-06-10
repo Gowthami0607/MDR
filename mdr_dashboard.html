@@ -1,0 +1,475 @@
+{% extends "base.html" %}
+{% block title %}MDR Risk Analytics{% endblock %}
+{% block page_title %}MDR Risk Analytics{% endblock %}
+
+{% block head %}
+<style>
+/* ── MDR Dashboard Styles ─────────────────────────────────────── */
+.mdr-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.mdr-kpi {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 18px;
+  position: relative;
+  overflow: hidden;
+  transition: all .2s;
+}
+.mdr-kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.mdr-kpi::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.mdr-kpi.blue::after  { background: var(--accent); }
+.mdr-kpi.red::after   { background: var(--danger); }
+.mdr-kpi.orange::after{ background: var(--warning); }
+.mdr-kpi.green::after { background: var(--success); }
+.mdr-kpi.cyan::after  { background: var(--info); }
+.mdr-kpi.purple::after{ background: #a855f7; }
+
+.mdr-kpi-icon {
+  font-size: 22px;
+  margin-bottom: 10px;
+  opacity: 0.85;
+}
+.mdr-kpi.blue .mdr-kpi-icon   { color: var(--accent-light); }
+.mdr-kpi.red .mdr-kpi-icon    { color: var(--danger); }
+.mdr-kpi.orange .mdr-kpi-icon { color: var(--warning); }
+.mdr-kpi.green .mdr-kpi-icon  { color: var(--success); }
+.mdr-kpi.cyan .mdr-kpi-icon   { color: var(--info); }
+.mdr-kpi.purple .mdr-kpi-icon { color: #a855f7; }
+
+.mdr-kpi-val {
+  font-family: 'Syne', sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.mdr-kpi-lbl { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+
+/* Predictions table */
+.pred-table { width: 100%; border-collapse: separate; border-spacing: 0 4px; }
+.pred-table thead th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.pred-table tbody tr {
+  background: var(--bg-card);
+  transition: background .15s;
+}
+.pred-table tbody tr:hover { background: var(--bg-card-hover); }
+.pred-table tbody td {
+  padding: 10px 12px;
+  font-size: 13px;
+  border-top: 1px solid var(--border);
+}
+.pred-table tbody td:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.pred-table tbody td:last-child  { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+
+/* Risk badges */
+.rbadge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.rbadge-low      { background: rgba(16,185,129,.15); color: var(--success); border: 1px solid rgba(16,185,129,.3); }
+.rbadge-moderate { background: rgba(245,158,11,.15); color: var(--warning); border: 1px solid rgba(245,158,11,.3); }
+.rbadge-high     { background: rgba(239,68,68,.15);  color: var(--danger);  border: 1px solid rgba(239,68,68,.3);  }
+
+/* Alert panels */
+.alert-mdr-panel {
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  border: 1px solid;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.alert-mdr-panel.high { border-color: var(--danger); background: rgba(239,68,68,.08); }
+.alert-mdr-panel.critical { border-color: var(--danger); background: rgba(239,68,68,.15); animation: pulse-alert 2s infinite; }
+.alert-mdr-panel.moderate { border-color: var(--warning); background: rgba(245,158,11,.08); }
+@keyframes pulse-alert { 0%,100%{opacity:1} 50%{opacity:.7} }
+.alert-mdr-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+.alert-mdr-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.alert-mdr-recs { font-size: 12px; color: var(--text-secondary); }
+.alert-mdr-recs li { margin-bottom: 3px; }
+
+/* XAI bar mini */
+.xai-mini { margin-top: 8px; }
+.xai-mini-row { display:flex;align-items:center;gap:8px;margin-bottom:5px; }
+.xai-mini-label { flex:1;font-size:11px;color:var(--text-secondary); }
+.xai-mini-bar { width: 80px;height:5px;background:var(--border-strong);border-radius:3px;overflow:hidden; }
+.xai-mini-fill { height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-light));border-radius:3px; }
+.xai-mini-val { font-size:11px;color:var(--warning);font-weight:700;min-width:28px;text-align:right; }
+
+/* Ward chart container */
+.ward-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 4px;
+}
+.ward-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  text-align: center;
+}
+.ward-card-name { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.ward-bar-stack { height: 8px; border-radius: 4px; overflow: hidden; display: flex; }
+.ward-bar-high     { background: var(--danger); }
+.ward-bar-moderate { background: var(--warning); }
+.ward-bar-low      { background: var(--success); }
+.ward-legend { display:flex;gap:6px;justify-content:center;margin-top:6px;flex-wrap:wrap; }
+.ward-dot { display:flex;align-items:center;gap:3px;font-size:10px;color:var(--text-muted); }
+.ward-dot-c { width:7px;height:7px;border-radius:50%; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ═══ KPI WIDGETS ════════════════════════════════════════════════════════ -->
+<div class="mdr-kpi-grid" id="mdrKpiGrid">
+  <div class="mdr-kpi blue">
+    <div class="mdr-kpi-icon"><i class="bi bi-people-fill"></i></div>
+    <div class="mdr-kpi-val" id="kpiTotal">{{ mdr_stats.total_predictions or 0 }}</div>
+    <div class="mdr-kpi-lbl">Total Patients</div>
+  </div>
+  <div class="mdr-kpi red">
+    <div class="mdr-kpi-icon"><i class="bi bi-exclamation-octagon-fill"></i></div>
+    <div class="mdr-kpi-val" id="kpiHigh">{{ mdr_stats.high_risk or 0 }}</div>
+    <div class="mdr-kpi-lbl">High MDR Risk</div>
+  </div>
+  <div class="mdr-kpi orange">
+    <div class="mdr-kpi-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+    <div class="mdr-kpi-val" id="kpiMod">{{ mdr_stats.moderate_risk or 0 }}</div>
+    <div class="mdr-kpi-lbl">Moderate Risk</div>
+  </div>
+  <div class="mdr-kpi green">
+    <div class="mdr-kpi-icon"><i class="bi bi-shield-check-fill"></i></div>
+    <div class="mdr-kpi-val" id="kpiLow">{{ mdr_stats.low_risk or 0 }}</div>
+    <div class="mdr-kpi-lbl">Low Risk</div>
+  </div>
+  <div class="mdr-kpi cyan">
+    <div class="mdr-kpi-icon"><i class="bi bi-diagram-3-fill"></i></div>
+    <div class="mdr-kpi-val" id="kpiContacts">—</div>
+    <div class="mdr-kpi-lbl">MDR Contact Cases</div>
+  </div>
+  <div class="mdr-kpi purple">
+    <div class="mdr-kpi-icon"><i class="bi bi-bell-fill"></i></div>
+    <div class="mdr-kpi-val" id="kpiAlerts">{{ mdr_stats.active_alerts or 0 }}</div>
+    <div class="mdr-kpi-lbl">Active Alerts</div>
+  </div>
+</div>
+
+<!-- ═══ CHARTS ROW ═══════════════════════════════════════════════════════════ -->
+<div class="row g-4 mb-4">
+
+  <!-- Risk Trend -->
+  <div class="col-xl-7">
+    <div class="dash-card h-100">
+      <div class="dash-card-header">
+        <span><i class="bi bi-graph-up-arrow me-2 text-primary"></i>MDR Risk Trend (7 Days)</span>
+      </div>
+      <div class="dash-card-body" style="height:260px">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Risk Doughnut -->
+  <div class="col-xl-5">
+    <div class="dash-card h-100">
+      <div class="dash-card-header">
+        <span><i class="bi bi-pie-chart-fill me-2 text-primary"></i>Risk Distribution</span>
+      </div>
+      <div class="dash-card-body d-flex align-items-center justify-content-center" style="height:260px">
+        <canvas id="riskDonut"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ ACTIVE ALERTS + WARD DISTRIBUTION ═══════════════════════════════════ -->
+<div class="row g-4 mb-4">
+  <div class="col-xl-5">
+    <div class="dash-card h-100">
+      <div class="dash-card-header">
+        <span><i class="bi bi-bell-fill me-2 text-danger"></i>MDR Alerts</span>
+      </div>
+      <div class="dash-card-body" id="alertsPanel">
+        <div class="text-muted text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>Loading...</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-7">
+    <div class="dash-card h-100">
+      <div class="dash-card-header">
+        <span><i class="bi bi-building me-2 text-primary"></i>Ward-wise MDR Distribution</span>
+      </div>
+      <div class="dash-card-body" id="wardPanel">
+        <div class="text-muted text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>Loading...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PREDICTIONS TABLE ════════════════════════════════════════════════════ -->
+<div class="dash-card mb-4">
+  <div class="dash-card-header">
+    <span><i class="bi bi-table me-2 text-primary"></i>All Patient MDR Predictions</span>
+    <div class="d-flex gap-2">
+      <select id="filterLevel" class="form-select form-select-sm" style="width:auto;background:var(--bg-input);color:var(--text-primary);border:1px solid var(--border);border-radius:6px;font-size:12px;">
+        <option value="">All Risk Levels</option>
+        <option value="High">High</option>
+        <option value="Moderate">Moderate</option>
+        <option value="Low">Low</option>
+      </select>
+    </div>
+  </div>
+  <div class="dash-card-body p-0">
+    <div class="table-responsive">
+      <table class="pred-table">
+        <thead>
+          <tr>
+            <th>Patient ID</th>
+            <th>AI Risk %</th>
+            <th>Risk Level</th>
+            <th>Model</th>
+            <th>Top Factors</th>
+            <th>Predicted At</th>
+          </tr>
+        </thead>
+        <tbody id="predTableBody">
+          <tr><td colspan="6" class="text-center text-muted py-5">
+            <span class="spinner-border spinner-border-sm me-2"></span>Loading predictions...
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let allPredictions = [];
+
+async function loadDashboardData() {
+  try {
+    const [statsResp, predsResp] = await Promise.all([
+      fetch('/mdr/api/dashboard-stats'),
+      fetch('/mdr/api/all-predictions'),
+    ]);
+    const statsData = await statsResp.json();
+    const predsData = await predsResp.json();
+
+    renderStats(statsData);
+    renderCharts(statsData);
+    renderWards(statsData.ward_distribution || {});
+    allPredictions = predsData.predictions || [];
+    renderTable(allPredictions);
+    renderAlerts(allPredictions);
+  } catch(err) {
+    console.error('Dashboard load error:', err);
+  }
+}
+
+function renderStats(data) {
+  const s = data.stats || {};
+  document.getElementById('kpiTotal').textContent   = s.total_predictions ?? '—';
+  document.getElementById('kpiHigh').textContent    = s.high_risk ?? '—';
+  document.getElementById('kpiMod').textContent     = s.moderate_risk ?? '—';
+  document.getElementById('kpiLow').textContent     = s.low_risk ?? '—';
+  document.getElementById('kpiAlerts').textContent  = s.active_alerts ?? '—';
+
+  // Count contact cases from predictions
+  const contactCases = (data.predictions || []).filter(p => p.contact_with_mdr_patient).length;
+  document.getElementById('kpiContacts').textContent = s.contact_cases ?? contactCases;
+}
+
+let trendChart, donutChart;
+
+function renderCharts(data) {
+  const trend = data.trend || { labels: [], high: [], moderate: [], low: [] };
+  const s = data.stats || {};
+
+  // Trend line chart
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels: trend.labels.length ? trend.labels : ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets: [
+        {
+          label: 'High Risk',
+          data: trend.high.length ? trend.high : [0,0,0,0,0,0,0],
+          borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)',
+          fill: true, tension: 0.4, pointRadius: 4,
+        },
+        {
+          label: 'Moderate',
+          data: trend.moderate.length ? trend.moderate : [0,0,0,0,0,0,0],
+          borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.08)',
+          fill: true, tension: 0.4, pointRadius: 4,
+        },
+        {
+          label: 'Low Risk',
+          data: trend.low.length ? trend.low : [0,0,0,0,0,0,0],
+          borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.08)',
+          fill: true, tension: 0.4, pointRadius: 4,
+        },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { ticks:{color:'#6c757d'}, grid:{color:'rgba(255,255,255,0.05)'} },
+        y: { ticks:{color:'#6c757d'}, grid:{color:'rgba(255,255,255,0.05)'}, beginAtZero:true },
+      },
+      plugins: { legend:{ labels:{color:'#cdd5e0',font:{size:11}} } },
+    },
+  });
+
+  // Donut chart
+  if (donutChart) donutChart.destroy();
+  donutChart = new Chart(document.getElementById('riskDonut'), {
+    type: 'doughnut',
+    data: {
+      labels: ['High', 'Moderate', 'Low'],
+      datasets: [{
+        data: [s.high_risk || 0, s.moderate_risk || 0, s.low_risk || 0],
+        backgroundColor: ['#ef4444', '#f59e0b', '#10b981'],
+        borderWidth: 0, hoverOffset: 8,
+      }],
+    },
+    options: {
+      cutout: '72%',
+      plugins: { legend:{ position:'bottom', labels:{color:'#cdd5e0',font:{size:12}} } },
+    },
+  });
+}
+
+function renderAlerts(predictions) {
+  const highPreds = predictions.filter(p => p.risk_level === 'High');
+  const panel = document.getElementById('alertsPanel');
+  if (!highPreds.length) {
+    panel.innerHTML = `<div class="text-center py-5 text-muted">
+      <i class="bi bi-check-circle-fill text-success fs-4 d-block mb-2"></i>No active MDR alerts
+    </div>`;
+    return;
+  }
+  panel.innerHTML = highPreds.slice(0, 5).map(p => {
+    const isCritical = (p.ai_risk_pct || 0) > 90;
+    return `<div class="alert-mdr-panel ${isCritical ? 'critical' : 'high'}">
+      <div class="alert-mdr-icon">${isCritical ? '🚨' : '⚠️'}</div>
+      <div>
+        <div class="alert-mdr-title" style="color:var(--danger)">
+          ${isCritical ? 'Critical' : 'High'} MDR Risk — ${p.patient_id}
+          <span class="ms-2" style="font-size:18px;font-family:'Syne',sans-serif;">${Math.round(p.ai_risk_pct || 0)}%</span>
+        </div>
+        <ul class="alert-mdr-recs mt-2 ps-3">
+          ${isCritical
+            ? '<li>Immediate Isolation</li><li>Specialist Review</li><li>Priority Testing</li>'
+            : '<li>Isolation Recommended</li><li>Culture Test Required</li><li>Close Monitoring</li>'
+          }
+        </ul>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">
+          ${p.predicted_at ? p.predicted_at.slice(0,16) : 'Recently'}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderWards(wardDist) {
+  const panel = document.getElementById('wardPanel');
+  const wards = Object.entries(wardDist);
+  if (!wards.length) {
+    panel.innerHTML = '<div class="text-center py-4 text-muted">No ward data yet</div>';
+    return;
+  }
+  const cards = wards.map(([ward, counts]) => {
+    const h = counts['High'] || 0;
+    const m = counts['Moderate'] || 0;
+    const l = counts['Low'] || 0;
+    const total = h + m + l;
+    const hp = total ? Math.round(h/total*100) : 0;
+    const mp = total ? Math.round(m/total*100) : 0;
+    const lp = Math.max(0, 100 - hp - mp);
+    return `<div class="ward-card">
+      <div class="ward-card-name">${ward.replace('_',' ')}</div>
+      <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:8px;">${total}</div>
+      <div class="ward-bar-stack">
+        <div class="ward-bar-high" style="width:${hp}%"></div>
+        <div class="ward-bar-moderate" style="width:${mp}%"></div>
+        <div class="ward-bar-low" style="width:${lp}%"></div>
+      </div>
+      <div class="ward-legend">
+        <div class="ward-dot"><div class="ward-dot-c" style="background:var(--danger)"></div>${h} H</div>
+        <div class="ward-dot"><div class="ward-dot-c" style="background:var(--warning)"></div>${m} M</div>
+        <div class="ward-dot"><div class="ward-dot-c" style="background:var(--success)"></div>${l} L</div>
+      </div>
+    </div>`;
+  }).join('');
+  panel.innerHTML = `<div class="ward-grid">${cards}</div>`;
+}
+
+function renderTable(preds) {
+  const filter = document.getElementById('filterLevel').value;
+  const filtered = filter ? preds.filter(p => p.risk_level === filter) : preds;
+  const tbody = document.getElementById('predTableBody');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-5">No predictions found</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.slice(0, 100).map(p => {
+    const lvl = (p.risk_level || 'Low').toLowerCase();
+    const reasons = (p.reasons || []).slice(0, 2).map(r => r.feature || '').filter(Boolean);
+    return `<tr>
+      <td style="font-weight:600;font-family:'Syne',sans-serif;">${p.patient_id}</td>
+      <td>
+        <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:16px;color:${lvl==='high'?'var(--danger)':lvl==='moderate'?'var(--warning)':'var(--success)'}">
+          ${Math.round(p.ai_risk_pct || 0)}%
+        </span>
+      </td>
+      <td><span class="rbadge rbadge-${lvl}">${p.risk_level}</span></td>
+      <td class="text-muted" style="font-size:12px;">${p.model_used || 'Random Forest'}</td>
+      <td>
+        ${reasons.map(r => `<span style="background:var(--bg-surface);border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-size:11px;margin-right:4px;">${r}</span>`).join('')}
+        ${!reasons.length ? '<span class="text-muted">—</span>' : ''}
+      </td>
+      <td class="text-muted" style="font-size:12px;">${(p.predicted_at || '').slice(0,16)}</td>
+    </tr>`;
+  }).join('');
+}
+
+document.getElementById('filterLevel').addEventListener('change', () => renderTable(allPredictions));
+
+// Auto-refresh every 30s
+loadDashboardData();
+setInterval(loadDashboardData, 30000);
+</script>
+{% endblock %}

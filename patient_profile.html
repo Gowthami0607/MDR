@@ -1,0 +1,436 @@
+{% extends "base.html" %}
+{% block title %}Patient Profile{% endblock %}
+{% block page_title %}Patient Contact Profile{% endblock %}
+
+{% block head %}
+<style>
+/* ── MDR Risk Section Styles ─────────────────────────────────── */
+.mdr-risk-card {
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+.mdr-risk-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mdr-risk-header-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Scores row */
+.mdr-scores-row {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+}
+.mdr-score-block {
+  flex: 1;
+  padding: 20px;
+  text-align: center;
+  position: relative;
+}
+.mdr-score-block + .mdr-score-block { border-left: 1px solid var(--border); }
+.msb-val {
+  font-family: 'Syne', sans-serif;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.msb-lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.msb-sub { font-size: 12px; margin-top: 4px; font-weight: 600; }
+
+.risk-badge-xl {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 6px;
+}
+.risk-badge-xl.low      { background: rgba(16,185,129,.15); color:var(--success); border:1px solid rgba(16,185,129,.3); }
+.risk-badge-xl.moderate { background: rgba(245,158,11,.15);  color:var(--warning); border:1px solid rgba(245,158,11,.3); }
+.risk-badge-xl.high     { background: rgba(239,68,68,.15);   color:var(--danger);  border:1px solid rgba(239,68,68,.3);  }
+
+/* XAI bars */
+.xai-section { padding: 20px; border-bottom: 1px solid var(--border); }
+.xai-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+.xai-row { display:flex;align-items:center;gap:10px;margin-bottom:10px; }
+.xai-feature { flex:1;font-size:13px;color:var(--text-secondary); }
+.xai-bar-track { width: 120px; height: 8px; background:var(--border-strong); border-radius:4px; overflow:hidden; flex-shrink:0; }
+.xai-bar-fill { height:100%;border-radius:4px; }
+.xai-bar-fill.high-risk { background: linear-gradient(90deg, #ef4444, #f97316); }
+.xai-bar-fill.mod-risk  { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.xai-bar-fill.low-risk  { background: linear-gradient(90deg, #10b981, #34d399); }
+.xai-contrib { min-width:38px;text-align:right;font-size:12px;font-weight:700;color:var(--warning); }
+
+/* Recommendations */
+.rec-section { padding: 20px; }
+.rec-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.rec-item:last-child { border-bottom: none; }
+.rec-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.rec-text { font-size: 13px; color: var(--text-secondary); }
+
+/* Alert banner */
+.mdr-alert-banner {
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  font-size: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.mdr-alert-banner.high     { background: rgba(239,68,68,.1);  color: var(--danger);  }
+.mdr-alert-banner.critical { background: rgba(239,68,68,.2);  color: var(--danger);  animation: blink 1.5s infinite; }
+.mdr-alert-banner.moderate { background: rgba(245,158,11,.1); color: var(--warning); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.6} }
+
+/* No prediction state */
+.no-pred-state {
+  padding: 32px;
+  text-align: center;
+  color: var(--text-muted);
+}
+.no-pred-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 10px 24px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+  margin-top: 14px;
+}
+.no-pred-btn:hover { background: var(--accent-light); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ══ Patient Header Card ═══════════════════════════════════════════════════ -->
+<div class="dash-card mb-4">
+  <div class="dash-card-header">
+    <span>
+      <i class="bi bi-person-badge-fill me-2 text-danger"></i>
+      {{ patient.name }} ({{ patient.patient_id }})
+    </span>
+    <a href="{{ url_for('mdr.risk_dashboard') }}" class="dash-link">
+      <i class="bi bi-speedometer2 me-1"></i>MDR Dashboard
+    </a>
+  </div>
+  <div class="dash-card-body">
+    <div class="row g-3 align-items-start">
+      {% if patient.photo_file_id %}
+      <div class="col-md-2">
+        <img src="{{ url_for('dashboard.patient_photo', patient_id=patient._id) }}"
+             alt="Photo" class="img-fluid rounded border"
+             style="max-height:160px;object-fit:cover;"/>
+      </div>
+      {% endif %}
+      <div class="col-md-2"><div class="text-muted" style="font-size:11px;text-transform:uppercase;letter-spacing:1px;">Ward</div><div class="fw-600 mt-1">{{ patient.ward }}</div></div>
+      <div class="col-md-2"><div class="text-muted" style="font-size:11px;text-transform:uppercase;letter-spacing:1px;">MDR Type</div><div class="fw-600 mt-1">{{ patient.mdr_type }}</div></div>
+      <div class="col-md-2"><div class="text-muted" style="font-size:11px;text-transform:uppercase;letter-spacing:1px;">Detections</div><div class="fw-600 mt-1">{{ patient.detection_count or 0 }}</div></div>
+      <div class="col-md-3"><div class="text-muted" style="font-size:11px;text-transform:uppercase;letter-spacing:1px;">Last Detected</div><div class="fw-600 mt-1">{{ patient.last_detected or '—' }}</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MDR AI RISK SECTION (NEW) ═══════════════════════════════════════════ -->
+<div class="mdr-risk-card" id="mdrRiskSection">
+  <div class="mdr-risk-header" style="background:var(--bg-card)">
+    <div class="mdr-risk-header-title">
+      <i class="bi bi-cpu-fill text-primary"></i> AI MDR Risk Assessment
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span id="mdrLoadingBadge" class="text-muted" style="font-size:12px;">
+        <span class="spinner-border spinner-border-sm me-1"></span>Loading...
+      </span>
+      <button onclick="triggerPrediction()" class="btn-ghost" style="font-size:12px;padding:6px 14px;" id="btnRepredict">
+        <i class="bi bi-arrow-clockwise me-1"></i>Re-predict
+      </button>
+    </div>
+  </div>
+  <div id="mdrRiskContent">
+    <!-- Populated by JS -->
+    <div class="no-pred-state">
+      <i class="bi bi-cpu fs-3 d-block mb-3 text-muted"></i>
+      <div>No AI prediction yet for this patient.</div>
+      <button class="no-pred-btn" onclick="triggerPrediction()">
+        <i class="bi bi-play-fill me-2"></i>Run MDR Risk Prediction
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Existing: Exposure Timeline ══════════════════════════════════════════ -->
+<div class="dash-card mb-4">
+  <div class="dash-card-header">
+    <span><i class="bi bi-clock-history me-2 text-warning"></i>Exposure Timeline</span>
+  </div>
+  <div class="dash-card-body">
+    <div class="small">
+      {% for line in event_timeline[:30] %}
+      <div class="mb-2">{{ line }}</div>
+      {% else %}
+      <div class="text-muted">No exposure timeline entries available.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- ══ Existing: Exposure Trend ═════════════════════════════════════════════ -->
+<div class="dash-card mb-4">
+  <div class="dash-card-header">
+    <span><i class="bi bi-graph-up me-2 text-primary"></i>Exposure Trend</span>
+  </div>
+  <div class="dash-card-body">
+    <canvas id="patientTrendChart" style="max-height:280px;"></canvas>
+  </div>
+</div>
+
+<!-- ══ Existing: Contact History ════════════════════════════════════════════ -->
+<div class="dash-card mb-4">
+  <div class="dash-card-header">
+    <span><i class="bi bi-table me-2 text-primary"></i>Contact History ({{ contacts|length }})</span>
+  </div>
+  <div class="dash-card-body p-0">
+    <div class="table-responsive">
+      <table class="dash-table">
+        <thead>
+          <tr>
+            <th>Person A</th><th>Person B</th><th>Duration</th>
+            <th>Distance</th><th>Risk</th><th>SHAP</th><th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in contacts %}
+          <tr>
+            <td>{{ c.person_a_name or c.person_a_id }}</td>
+            <td>{{ c.person_b_name or c.person_b_id }}</td>
+            <td>{{ c.duration_seconds }}s</td>
+            <td>{{ "%.2f"|format((c.distance_meters or 0)|float) }}m</td>
+            <td>
+              <span class="risk-pill risk-pill-{{ (c.risk_level or 'low')|lower }}">
+                {{ c.risk_level }} {{ "%.0f"|format((c.risk_score or 0)*100) }}%
+              </span>
+            </td>
+            <td class="small text-muted">{{ (c.shap_reasons[:2]|join(', ')) if c.shap_reasons else '—' }}</td>
+            <td class="small text-muted">{{ (c.timestamp or '')[:16] }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No contact history.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Patient data from Jinja ─────────────────────────────────────────────────
+const PATIENT_ID = "{{ patient.patient_id }}";
+const timeline   = {{ timeline | tojson }};
+
+// ── Existing trend chart ───────────────────────────────────────────────────
+new Chart(document.getElementById('patientTrendChart'), {
+  type: 'line',
+  data: {
+    labels: timeline.map(x => x.date),
+    datasets: [
+      { label:'Total contacts', data:timeline.map(x=>x.total), borderColor:'#0d6efd', backgroundColor:'rgba(13,110,253,0.12)', fill:true, tension:0.3 },
+      { label:'High/Critical',  data:timeline.map(x=>x.high),  borderColor:'#dc3545', backgroundColor:'rgba(220,53,69,0.1)',    fill:false, tension:0.3 },
+    ],
+  },
+  options: {
+    scales: { y:{ beginAtZero:true } },
+    plugins: { legend:{ display:true } },
+  },
+});
+
+// ── Load MDR prediction ────────────────────────────────────────────────────
+async function loadPrediction() {
+  try {
+    const resp = await fetch(`/mdr/api/patient/${PATIENT_ID}/risk`);
+    const data = await resp.json();
+    document.getElementById('mdrLoadingBadge').textContent = '';
+    if (data.found && data.prediction) {
+      renderMdrRisk(data.prediction);
+    } else {
+      // No prediction yet — show empty state (already rendered in HTML)
+      document.getElementById('mdrLoadingBadge').textContent = '';
+    }
+  } catch(err) {
+    document.getElementById('mdrLoadingBadge').textContent = '';
+    console.warn('MDR prediction load error:', err);
+  }
+}
+
+async function triggerPrediction() {
+  document.getElementById('mdrLoadingBadge').innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Running...';
+  document.getElementById('mdrRiskContent').innerHTML = `
+    <div class="no-pred-state"><span class="spinner-border me-2"></span>Running AI prediction...</div>`;
+  try {
+    const resp = await fetch(`/mdr/api/predict`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ patient_id: PATIENT_ID }),
+    });
+    const data = await resp.json();
+    document.getElementById('mdrLoadingBadge').textContent = '';
+    if (data.success) renderMdrRisk(data.prediction);
+    else renderMdrError(data.error);
+  } catch(err) {
+    document.getElementById('mdrLoadingBadge').textContent = '';
+    renderMdrError('Network error');
+  }
+}
+
+function renderMdrRisk(p) {
+  const riskPct   = Math.round(p.ai_risk_pct || p.riskPercentage || 0);
+  const exposure  = Math.round(p.exposureScore || 0);
+  const finalRisk = Math.round(p.finalRisk ?? riskPct);
+  const level     = (p.risk_level || p.riskLevel || p.finalRiskLevel || 'Low').toLowerCase();
+  const colorMap  = { low:'var(--success)', moderate:'var(--warning)', high:'var(--danger)' };
+  const color     = colorMap[level] || 'var(--info)';
+
+  // Alert banner
+  let alertBanner = '';
+  if (finalRisk > 90) {
+    alertBanner = `<div class="mdr-alert-banner critical">
+      <span style="font-size:20px;">🚨</span>
+      <span>Critical MDR Risk — Immediate isolation and specialist review required</span>
+    </div>`;
+  } else if (finalRisk > 70) {
+    alertBanner = `<div class="mdr-alert-banner high">
+      <span style="font-size:20px;">⚠️</span>
+      <span>High MDR Risk — Isolation recommended, culture test required</span>
+    </div>`;
+  } else if (finalRisk > 40) {
+    alertBanner = `<div class="mdr-alert-banner moderate">
+      <span style="font-size:20px;">🔶</span>
+      <span>Moderate MDR Risk — Enhanced monitoring recommended</span>
+    </div>`;
+  }
+
+  // Reasons / XAI
+  const reasons = p.reasons || [];
+  const maxContrib = Math.max(...reasons.map(r => r.contribution || 1), 1);
+  const xaiBars = reasons.slice(0, 8).map(r => {
+    const pct = Math.min(Math.round((r.contribution / maxContrib) * 100), 100);
+    return `<div class="xai-row">
+      <div class="xai-feature">${r.feature}</div>
+      <div class="xai-bar-track">
+        <div class="xai-bar-fill ${level}-risk" style="width:${pct}%"></div>
+      </div>
+      <div class="xai-contrib">+${r.contribution}%</div>
+    </div>`;
+  }).join('');
+
+  // Recommendations
+  const recs = (p.recommendations || [
+    level === 'high' ? 'Isolation Recommended' : 'Routine Precautions',
+    level === 'high' ? 'Laboratory Culture Test' : 'Standard Monitoring',
+    level === 'high' ? 'Close Monitoring Required' : 'Reassess if status changes',
+  ]);
+  const recIcons = { 0:'bi-shield-exclamation', 1:'bi-flask', 2:'bi-eye', 3:'bi-people' };
+  const recsHtml = recs.map((r, i) => `
+    <div class="rec-item">
+      <div class="rec-icon"><i class="bi ${recIcons[i] || 'bi-check2-circle'}" style="color:${color}"></i></div>
+      <div class="rec-text">${r}</div>
+    </div>`).join('');
+
+  document.getElementById('mdrRiskContent').innerHTML = `
+    ${alertBanner}
+
+    <!-- Score row -->
+    <div class="mdr-scores-row">
+      <div class="mdr-score-block">
+        <div class="msb-val" style="color:${color}">${riskPct}%</div>
+        <div class="msb-lbl">AI Risk Score</div>
+        <div class="msb-sub"><span class="risk-badge-xl ${level}">${(p.risk_level || p.riskLevel || 'Low')}</span></div>
+      </div>
+      <div class="mdr-score-block">
+        <div class="msb-val" style="color:var(--info)">${exposure}%</div>
+        <div class="msb-lbl">Exposure Score</div>
+        <div class="msb-sub" style="color:var(--text-muted);font-size:11px;">From contact tracing</div>
+      </div>
+      <div class="mdr-score-block" style="background:rgba(${level==='high'?'239,68,68':level==='moderate'?'245,158,11':'16,185,129'},.05)">
+        <div class="msb-val" style="color:${color}">${finalRisk}%</div>
+        <div class="msb-lbl">Final MDR Risk</div>
+        <div class="msb-sub" style="color:var(--text-muted);font-size:11px;">AI×0.8 + Exposure×0.2</div>
+      </div>
+    </div>
+
+    <!-- XAI -->
+    <div class="row g-0">
+      <div class="col-md-7">
+        <div class="xai-section">
+          <div class="xai-section-title"><i class="bi bi-bar-chart-fill me-2"></i>Explainable AI — Feature Contributions</div>
+          ${xaiBars || '<div class="text-muted">No feature data available</div>'}
+          <div class="mt-3" style="font-size:11px;color:var(--text-muted);">
+            <i class="bi bi-info-circle me-1"></i>Model: ${p.model_used || p.modelUsed || 'Random Forest'}
+            ${p.predicted_at ? ` · Predicted: ${p.predicted_at.slice(0,16)}` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="col-md-5" style="border-left:1px solid var(--border)">
+        <div class="rec-section">
+          <div class="xai-section-title"><i class="bi bi-clipboard2-check me-2"></i>Clinical Recommendations</div>
+          ${recsHtml}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderMdrError(msg) {
+  document.getElementById('mdrRiskContent').innerHTML = `
+    <div class="no-pred-state text-danger">
+      <i class="bi bi-exclamation-circle fs-3 d-block mb-2"></i>
+      ${msg || 'Prediction failed'}
+      <br><button class="no-pred-btn mt-3" onclick="triggerPrediction()">Retry</button>
+    </div>`;
+}
+
+// Load on page open
+loadPrediction();
+</script>
+{% endblock %}

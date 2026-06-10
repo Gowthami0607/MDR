@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block page_title %}Alert Center{% endblock %}
+
+{% block content %}
+<div class="dash-card mb-4">
+  <div class="dash-card-header">
+    <span><i class="bi bi-bell-fill me-2 text-danger"></i>All System Alerts ({{ alerts|length }})</span>
+  </div>
+  <div class="dash-card-body p-0">
+    <div class="alert-feed alert-feed-full" id="alertFeed">
+      {% for a in alerts %}
+      <div class="alert-row alert-row-{{ a.get('type','info') }}" data-alert-id="{{ a.get('_id','') }}">
+        <div class="alert-dot"></div>
+        <div class="alert-content">
+          <div class="alert-msg">{{ a.get('message','') }}</div>
+          <div class="alert-meta">
+            <span class="risk-badge risk-pill-{{ a.get('extra', {}).get('risk_level', 'medium')|lower }}">Risk {{ "%.0f"|format(a.get('risk_score',0)*100) }}%</span>
+            <span class="badge bg-secondary ms-2">{{ a.get('type','info') }}</span>
+            <span class="badge bg-dark ms-2 alert-status">{{ a.get('status','new') }}</span>
+            <span class="alert-time ms-3">{{ a.get('timestamp','')[:19] }}</span>
+          </div>
+          <div class="mt-2 d-flex gap-2 flex-wrap">
+            <button class="btn btn-sm btn-outline-primary" onclick="runAlertAction('{{ a.get('_id','') }}','acknowledge', this)">Acknowledge</button>
+            <button class="btn btn-sm btn-outline-warning" onclick="runAlertAction('{{ a.get('_id','') }}','escalate', this)">Escalate</button>
+            <button class="btn btn-sm btn-outline-success" onclick="runAlertAction('{{ a.get('_id','') }}','resolve', this)">Resolve</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="runAlertAction('{{ a.get('_id','') }}','dismiss', this)">Dismiss</button>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state py-5">
+        <i class="bi bi-check-circle-fill text-success" style="font-size:2.5rem"></i>
+        <p class="mt-3 text-muted">No alerts recorded yet.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const socket = io();
+async function runAlertAction(alertId, action, btn) {
+  try {
+    btn.disabled = true;
+    const resp = await fetch(`/alerts/${alertId}/action`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ action }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.success) throw new Error(data.error || `HTTP ${resp.status}`);
+
+    const row = document.querySelector(`[data-alert-id="${alertId}"]`);
+    if (row) {
+      const statusBadge = row.querySelector('.alert-status');
+      if (statusBadge) statusBadge.textContent = action;
+    }
+  } catch (e) {
+    alert(`Alert action failed: ${e.message}`);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+socket.on('new_alert', a => {
+  const feed = document.getElementById('alertFeed');
+  const empty = feed.querySelector('.empty-state');
+  if (empty) empty.remove();
+  const div = document.createElement('div');
+  div.className = 'alert-row alert-row-new';
+  div.innerHTML = `
+    <div class="alert-dot"></div>
+    <div class="alert-content">
+      <div class="alert-msg">${a.message}</div>
+      <div class="alert-meta">
+        <span class="risk-badge risk-pill-${(a.risk_level || 'medium').toLowerCase()}">Risk ${Math.round(a.risk_score*100)}%</span>
+        <span class="badge bg-dark ms-2 alert-status">new</span>
+        <span class="alert-time">just now</span>
+      </div>
+    </div>`;
+  feed.prepend(div);
+});
+</script>
+{% endblock %}

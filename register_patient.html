@@ -1,0 +1,813 @@
+{% extends "base.html" %}
+{% block title %}Register Patient{% endblock %}
+{% block page_title %}Register MDR Patient{% endblock %}
+
+{% block head %}
+<style>
+/* ── MDR Registration Enhancements ──────────────────────────── */
+.reg-wizard {
+  display: flex;
+  gap: 0;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.reg-steps {
+  width: 220px;
+  flex-shrink: 0;
+  background: var(--bg-surface);
+  padding: 28px 16px;
+  border-right: 1px solid var(--border);
+}
+
+.reg-step-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-bottom: 4px;
+  cursor: pointer;
+  transition: all .2s;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.reg-step-item.active { background: var(--accent-dim); color: var(--accent-light); }
+.reg-step-item.done { color: var(--success); }
+.reg-step-item.done .step-num { background: var(--success); }
+
+.step-num {
+  width: 26px; height: 26px;
+  background: var(--bg-card);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 1px solid var(--border-strong);
+}
+.reg-step-item.active .step-num {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.reg-body { flex: 1; padding: 32px; }
+
+/* Panels */
+.reg-panel { display: none; }
+.reg-panel.active { display: block; }
+
+.section-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.section-title i { color: var(--accent-light); font-size: 18px; }
+
+/* Toggle pills for yes/no fields */
+.toggle-group { display: flex; gap: 8px; }
+.toggle-btn {
+  flex: 1;
+  padding: 8px 0;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+  text-align: center;
+}
+.toggle-btn.active-yes {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: var(--success);
+  color: var(--success);
+}
+.toggle-btn.active-no {
+  background: rgba(100, 116, 139, 0.15);
+  border-color: var(--text-muted);
+  color: var(--text-secondary);
+}
+
+/* Range slider */
+.range-row { display: flex; align-items: center; gap: 12px; }
+.range-val {
+  min-width: 42px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--accent-light);
+  font-size: 14px;
+}
+input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 4px;
+  background: var(--border-strong);
+  border-radius: 4px;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+/* Prediction result card */
+.mdr-result-card {
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-top: 24px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.mdr-result-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+}
+.mdr-result-card.risk-low    { border-color: var(--success); background: rgba(16,185,129,0.08); }
+.mdr-result-card.risk-moderate { border-color: var(--warning); background: rgba(245,158,11,0.08); }
+.mdr-result-card.risk-high   { border-color: var(--danger); background: rgba(239,68,68,0.08); }
+
+.risk-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.risk-gauge-circle {
+  width: 120px; height: 120px;
+  border-radius: 50%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif;
+  position: relative;
+  border: 6px solid transparent;
+  margin-bottom: 8px;
+}
+.risk-gauge-circle.low    { border-color: var(--success); background: rgba(16,185,129,0.12); }
+.risk-gauge-circle.moderate { border-color: var(--warning); background: rgba(245,158,11,0.12); }
+.risk-gauge-circle.high   { border-color: var(--danger); background: rgba(239,68,68,0.12); }
+
+.risk-pct { font-size: 28px; font-weight: 800; line-height: 1; }
+.risk-label { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+
+.reason-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.reason-chip {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.reason-chip .chip-val { color: var(--warning); font-weight: 700; margin-left: 4px; }
+
+/* Nav buttons */
+.reg-nav { display: flex; gap: 12px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
+.btn-step {
+  padding: 10px 22px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+  border: none;
+}
+.btn-step-next { background: var(--accent); color: #fff; }
+.btn-step-next:hover { background: var(--accent-light); box-shadow: 0 4px 16px var(--accent-glow); }
+.btn-step-back { background: var(--bg-surface); color: var(--text-secondary); border: 1px solid var(--border-strong); }
+.btn-step-back:hover { color: var(--text-primary); border-color: var(--accent); }
+
+.spinner-inline {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-xl-11 col-lg-12">
+
+    <!-- Info Banner -->
+    <div class="register-info-banner mb-4">
+      <i class="bi bi-shield-check-fill text-success me-2"></i>
+      <strong>Privacy Protected</strong> — Face images are processed to embeddings only and never stored raw.
+      MDR prediction features are securely stored for clinical monitoring.
+    </div>
+
+    <form method="POST" enctype="multipart/form-data" action="{{ url_for('dashboard.register_patient') }}" id="regForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+      <!-- Hidden MDR feature inputs (populated by JS) -->
+      {% for field in [
+        'Age','Gender','Length_of_Hospital_Stay','ICU_Admission','Previous_Hospitalization',
+        'Previous_MDR_Infection','Diabetes','HIV_Status','Immunocompromised',
+        'Contact_With_MDR_Patient','Number_Of_MDR_Contacts','Carbapenem_Usage',
+        'Cephalosporin_Usage','Quinolone_Usage','Antibiotic_Exposure_Days',
+        'Multiple_Antibiotics','Treatment_Adherence','Recurrent_Infection',
+        'ai_risk_pct','ai_risk_level','final_risk_pct','final_risk_level'
+      ] %}
+      <input type="hidden" name="{{ field }}" id="h_{{ field }}" value="0"/>
+      {% endfor %}
+
+      <div class="reg-wizard">
+        <!-- Steps sidebar -->
+        <div class="reg-steps">
+          <div class="mb-3" style="font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--text-muted);text-transform:uppercase;">Registration</div>
+          <div class="reg-step-item active" data-step="1">
+            <div class="step-num">1</div>
+            <span>Patient Info</span>
+          </div>
+          <div class="reg-step-item" data-step="2">
+            <div class="step-num">2</div>
+            <span>Hospital History</span>
+          </div>
+          <div class="reg-step-item" data-step="3">
+            <div class="step-num">3</div>
+            <span>Medical Profile</span>
+          </div>
+          <div class="reg-step-item" data-step="4">
+            <div class="step-num">4</div>
+            <span>Antibiotic History</span>
+          </div>
+          <div class="reg-step-item" data-step="5">
+            <div class="step-num">5</div>
+            <span>MDR Prediction</span>
+          </div>
+        </div>
+
+        <!-- Step bodies -->
+        <div class="reg-body">
+
+          <!-- ══ STEP 1: Patient Info ══ -->
+          <div class="reg-panel active" id="panel-1">
+            <div class="section-title"><i class="bi bi-person-fill"></i> Patient Information & Photo</div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label-custom">Full Name *</label>
+                <input type="text" name="name" class="form-control-custom" required placeholder="e.g. Ravi Kumar"/>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label-custom">Patient ID *</label>
+                <input type="text" name="patient_id" id="inp_patient_id" class="form-control-custom" required placeholder="e.g. MDR-2024-0042"/>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label-custom">Age *</label>
+                <input type="number" name="age_display" id="inp_age" class="form-control-custom" min="0" max="120" placeholder="Age in years" required/>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label-custom">Gender *</label>
+                <select name="gender_display" id="inp_gender" class="form-control-custom">
+                  <option value="1">Male</option>
+                  <option value="0">Female</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label-custom">Ward / Zone *</label>
+                <select name="ward" class="form-control-custom">
+                  <option value="icu">ICU</option>
+                  <option value="isolation">Isolation Ward</option>
+                  <option value="general_ward" selected>General Ward</option>
+                  <option value="corridor">Corridor</option>
+                  <option value="lobby">Lobby</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label-custom">MDR Type *</label>
+                <input type="text" name="mdr_type" class="form-control-custom" required placeholder="e.g. MDR-TB, MRSA, ESBL"/>
+              </div>
+              <div class="col-12">
+                <label class="form-label-custom">Face Image *</label>
+                <div class="file-drop-zone" id="dropZone">
+                  <i class="bi bi-person-bounding-box"></i>
+                  <p>Drag & drop or <u>click to browse</u></p>
+                  <small class="text-muted">JPG, PNG — clear frontal face photo</small>
+                  <input type="file" name="face_image" id="faceImage" accept="image/*" required class="file-input-hidden"/>
+                </div>
+                <div id="imagePreview" class="mt-2 d-none text-center">
+                  <img id="previewImg" src="" alt="preview" style="max-height:120px;border-radius:8px;border:2px solid var(--accent)"/>
+                </div>
+              </div>
+            </div>
+            <div class="reg-nav">
+              <button type="button" class="btn-step btn-step-next" onclick="nextStep(1)">
+                Next: Hospital History <i class="bi bi-arrow-right ms-1"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- ══ STEP 2: Hospital History ══ -->
+          <div class="reg-panel" id="panel-2">
+            <div class="section-title"><i class="bi bi-hospital-fill"></i> Hospital History</div>
+            <div class="row g-4">
+              <div class="col-md-6">
+                <label class="form-label-custom">Length of Hospital Stay (days)</label>
+                <div class="range-row">
+                  <input type="range" id="sl_stay" min="0" max="90" value="0" oninput="setRange('sl_stay','rv_stay')"/>
+                  <div class="range-val" id="rv_stay">0</div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label-custom">ICU Admission</label>
+                <div class="toggle-group">
+                  <div class="toggle-btn" onclick="setToggle('icu',1,this)">✓ Yes</div>
+                  <div class="toggle-btn active-no" onclick="setToggle('icu',0,this)">✗ No</div>
+                </div>
+                <input type="hidden" id="v_icu" value="0"/>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label-custom">Previous Hospitalization</label>
+                <div class="toggle-group">
+                  <div class="toggle-btn" onclick="setToggle('prev_hosp',1,this)">✓ Yes</div>
+                  <div class="toggle-btn active-no" onclick="setToggle('prev_hosp',0,this)">✗ No</div>
+                </div>
+                <input type="hidden" id="v_prev_hosp" value="0"/>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label-custom">Previous MDR Infection</label>
+                <div class="toggle-group">
+                  <div class="toggle-btn" onclick="setToggle('prev_mdr',1,this)">✓ Yes</div>
+                  <div class="toggle-btn active-no" onclick="setToggle('prev_mdr',0,this)">✗ No</div>
+                </div>
+                <input type="hidden" id="v_prev_mdr" value="0"/>
+              </div>
+            </div>
+            <div class="reg-nav">
+              <button type="button" class="btn-step btn-step-back" onclick="goStep(1)">← Back</button>
+              <button type="button" class="btn-step btn-step-next" onclick="nextStep(2)">
+                Next: Medical Profile <i class="bi bi-arrow-right ms-1"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- ══ STEP 3: Medical Profile ══ -->
+          <div class="reg-panel" id="panel-3">
+            <div class="section-title"><i class="bi bi-heart-pulse-fill"></i> Medical Conditions & Contacts</div>
+            <div class="row g-4">
+              <div class="col-md-4">
+                <label class="form-label-custom">Diabetes</label>
+                <div class="toggle-group">
+                  <div class="toggle-btn" onclick="setToggle('diabetes',1,this)">✓ Yes</div>
+                  <div class="toggle-btn active-no" onclick="setToggle('diabetes',0,this)">✗ No</div>
+                </div>
+                <input type="hidden" id="v_diabetes" value="0"/>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label-custom">HIV Positive</label>
+                <div class="toggle-group">
+                  <div class="toggle-btn" onclick="setToggle('hiv',1,this)">✓ Yes</div>
+                  <div class="toggle-btn active-no" onclick="setToggle('hiv',0,this)">✗ No</div>
+                </div>
+                <input type="hidden" id="v_hiv" value="0"/>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label-custom">Immunocompromised</label>
+                <div class="toggle-group">
+                  <div class="toggle-btn" onclick="setToggle('immuno',1,this)">✓ Yes</div>
+                  <div class="toggle-btn active-no" onclick="setToggle('immuno',0,this)">✗ No</div>
+                </div>
+                <input type="hidden" id="v_immuno" value="0"/>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label-custom">Contact With MDR Patient</label>
+                <div class="toggle-group">
+                  <div class="toggle-btn" onclick="setToggle('contact_mdr',1,this)">✓ Yes</div>
+                  <div class="toggle-btn active-no" onclick="setToggle('contact_mdr',0,this)">✗ No</div>
+                </div>
+                <input type="hidden" id="v_contact_mdr" value="0"/>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label-custom">Number of MDR Contacts</label>
+                <div class="range-row">
+                  <input type="range" id="sl_mdr_contacts" min="0" max="20" value="0" oninput="setRange('sl_mdr_contacts','rv_mdr_contacts')"/>
+                  <div class="range-val" id="rv_mdr_contacts">0</div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label-custom">Treatment Adherence Issues</label>
+                <div class="toggle-group">
+                  <div class="toggle-btn" onclick="setToggle('treatment',1,this)">✓ Yes</div>
+                  <div class="toggle-btn active-no" onclick="setToggle('treatment',0,this)">✗ No</div>
+                </div>
+                <input type="hidden" id="v_treatment" value="0"/>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label-custom">Recurrent Infection</label>
+                <div class="toggle-group">
+                  <div class="toggle-btn" onclick="setToggle('recurrent',1,this)">✓ Yes</div>
+                  <div class="toggle-btn active-no" onclick="setToggle('recurrent',0,this)">✗ No</div>
+                </div>
+                <input type="hidden" id="v_recurrent" value="0"/>
+              </div>
+            </div>
+            <div class="reg-nav">
+              <button type="button" class="btn-step btn-step-back" onclick="goStep(2)">← Back</button>
+              <button type="button" class="btn-step btn-step-next" onclick="nextStep(3)">
+                Next: Antibiotics <i class="bi bi-arrow-right ms-1"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- ══ STEP 4: Antibiotic History ══ -->
+          <div class="reg-panel" id="panel-4">
+            <div class="section-title"><i class="bi bi-capsule-pill"></i> Antibiotic History</div>
+            <div class="row g-4">
+              <div class="col-md-4">
+                <label class="form-label-custom">Carbapenem Usage</label>
+                <div class="toggle-group">
+                  <div class="toggle-btn" onclick="setToggle('carbapenem',1,this)">✓ Yes</div>
+                  <div class="toggle-btn active-no" onclick="setToggle('carbapenem',0,this)">✗ No</div>
+                </div>
+                <input type="hidden" id="v_carbapenem" value="0"/>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label-custom">Cephalosporin Usage</label>
+                <div class="toggle-group">
+                  <div class="toggle-btn" onclick="setToggle('cephalosporin',1,this)">✓ Yes</div>
+                  <div class="toggle-btn active-no" onclick="setToggle('cephalosporin',0,this)">✗ No</div>
+                </div>
+                <input type="hidden" id="v_cephalosporin" value="0"/>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label-custom">Quinolone Usage</label>
+                <div class="toggle-group">
+                  <div class="toggle-btn" onclick="setToggle('quinolone',1,this)">✓ Yes</div>
+                  <div class="toggle-btn active-no" onclick="setToggle('quinolone',0,this)">✗ No</div>
+                </div>
+                <input type="hidden" id="v_quinolone" value="0"/>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label-custom">Antibiotic Exposure Days</label>
+                <div class="range-row">
+                  <input type="range" id="sl_ab_days" min="0" max="90" value="0" oninput="setRange('sl_ab_days','rv_ab_days')"/>
+                  <div class="range-val" id="rv_ab_days">0</div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label-custom">Multiple Antibiotics Used</label>
+                <div class="toggle-group">
+                  <div class="toggle-btn" onclick="setToggle('multi_ab',1,this)">✓ Yes</div>
+                  <div class="toggle-btn active-no" onclick="setToggle('multi_ab',0,this)">✗ No</div>
+                </div>
+                <input type="hidden" id="v_multi_ab" value="0"/>
+              </div>
+            </div>
+            <div class="reg-nav">
+              <button type="button" class="btn-step btn-step-back" onclick="goStep(3)">← Back</button>
+              <button type="button" class="btn-step btn-step-next" onclick="runPrediction()">
+                <span id="predSpinner" class="spinner-inline d-none"></span>
+                <i class="bi bi-cpu-fill me-1" id="predIcon"></i>Run AI Prediction
+              </button>
+            </div>
+          </div>
+
+          <!-- ══ STEP 5: MDR Prediction Result ══ -->
+          <div class="reg-panel" id="panel-5">
+            <div class="section-title"><i class="bi bi-cpu-fill"></i> AI MDR Risk Prediction</div>
+            <div id="predResult">
+              <div class="text-center text-muted py-5">
+                <i class="bi bi-hourglass-split me-2"></i>Running prediction...
+              </div>
+            </div>
+            <div class="reg-nav" id="finalNav" style="display:none">
+              <button type="button" class="btn-step btn-step-back" onclick="goStep(4)">← Revise Data</button>
+              <button type="submit" class="btn-step btn-step-next" id="submitBtn">
+                <i class="bi bi-person-check-fill me-2"></i>Register Patient
+              </button>
+            </div>
+          </div>
+
+        </div><!-- /reg-body -->
+      </div><!-- /reg-wizard -->
+    </form>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let currentStep = 1;
+const totalSteps = 5;
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function goStep(n) {
+  document.getElementById(`panel-${currentStep}`).classList.remove('active');
+  document.querySelectorAll('.reg-step-item').forEach(el => {
+    const s = +el.dataset.step;
+    el.classList.remove('active', 'done');
+    if (s < n) el.classList.add('done');
+    else if (s === n) el.classList.add('active');
+  });
+  currentStep = n;
+  document.getElementById(`panel-${n}`).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function nextStep(from) {
+  if (from === 1) {
+    const name = document.querySelector('[name="name"]').value.trim();
+    const pid  = document.querySelector('[name="patient_id"]').value.trim();
+    const age  = document.getElementById('inp_age').value;
+    const img  = document.getElementById('faceImage').files.length;
+    if (!name || !pid || !age || !img) {
+      alert('Please fill all required fields and upload a face image.');
+      return;
+    }
+  }
+  goStep(from + 1);
+}
+
+// ── Toggle (yes/no) buttons ─────────────────────────────────────────────────
+function setToggle(key, val, btn) {
+  const group = btn.parentElement;
+  group.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active-yes', 'active-no'));
+  btn.classList.add(val ? 'active-yes' : 'active-no');
+  document.getElementById(`v_${key}`).value = val;
+}
+
+// ── Range sliders ───────────────────────────────────────────────────────────
+function setRange(sliderId, valId) {
+  document.getElementById(valId).textContent = document.getElementById(sliderId).value;
+}
+
+// ── File drop zone ──────────────────────────────────────────────────────────
+const dropZone  = document.getElementById('dropZone');
+const fileInput = document.getElementById('faceImage');
+const preview   = document.getElementById('imagePreview');
+const previewImg= document.getElementById('previewImg');
+let droppedFiles = null;
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragging'); });
+dropZone.addEventListener('dragleave', e => { e.preventDefault(); dropZone.classList.remove('dragging'); });
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('dragging');
+  if (e.dataTransfer.files?.[0]) { droppedFiles = e.dataTransfer.files; showPreview(droppedFiles[0]); }
+});
+fileInput.addEventListener('change', () => {
+  droppedFiles = null;
+  if (fileInput.files[0]) showPreview(fileInput.files[0]);
+});
+function showPreview(file) {
+  const r = new FileReader();
+  r.onload = ev => { previewImg.src = ev.target.result; preview.classList.remove('d-none'); };
+  r.readAsDataURL(file);
+}
+
+// ── Collect all MDR features into hidden inputs ─────────────────────────────
+function collectFeatures() {
+  const pid = document.getElementById('inp_patient_id').value.trim();
+  const age = +document.getElementById('inp_age').value || 0;
+  const gender = +document.getElementById('inp_gender').value || 0;
+
+  const fieldMap = {
+    Age: age,
+    Gender: gender,
+    Length_of_Hospital_Stay: +document.getElementById('sl_stay').value,
+    ICU_Admission: +document.getElementById('v_icu').value,
+    Previous_Hospitalization: +document.getElementById('v_prev_hosp').value,
+    Previous_MDR_Infection: +document.getElementById('v_prev_mdr').value,
+    Diabetes: +document.getElementById('v_diabetes').value,
+    HIV_Status: +document.getElementById('v_hiv').value,
+    Immunocompromised: +document.getElementById('v_immuno').value,
+    Contact_With_MDR_Patient: +document.getElementById('v_contact_mdr').value,
+    Number_Of_MDR_Contacts: +document.getElementById('sl_mdr_contacts').value,
+    Carbapenem_Usage: +document.getElementById('v_carbapenem').value,
+    Cephalosporin_Usage: +document.getElementById('v_cephalosporin').value,
+    Quinolone_Usage: +document.getElementById('v_quinolone').value,
+    Antibiotic_Exposure_Days: +document.getElementById('sl_ab_days').value,
+    Multiple_Antibiotics: +document.getElementById('v_multi_ab').value,
+    Treatment_Adherence: +document.getElementById('v_treatment').value,
+    Recurrent_Infection: +document.getElementById('v_recurrent').value,
+  };
+
+  // Set hidden inputs
+  for (const [k, v] of Object.entries(fieldMap)) {
+    const el = document.getElementById(`h_${k}`);
+    if (el) el.value = v;
+  }
+
+  return { patient_id: pid, ...fieldMap };
+}
+
+// ── Run prediction ──────────────────────────────────────────────────────────
+async function runPrediction() {
+  const spinner = document.getElementById('predSpinner');
+  const icon    = document.getElementById('predIcon');
+  spinner.classList.remove('d-none');
+  icon.classList.add('d-none');
+
+  goStep(5);
+  const features = collectFeatures();
+
+  try {
+    const resp = await fetch('/mdr/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(features),
+    });
+    const data = await resp.json();
+
+    if (data.success) {
+      renderPrediction(data.prediction);
+      // Store in hidden fields
+      document.getElementById('h_ai_risk_pct').value    = data.prediction.riskPercentage;
+      document.getElementById('h_ai_risk_level').value  = data.prediction.riskLevel;
+      document.getElementById('h_final_risk_pct').value = data.prediction.finalRisk;
+      document.getElementById('h_final_risk_level').value = data.prediction.finalRiskLevel;
+      document.getElementById('finalNav').style.display = 'flex';
+    } else {
+      renderError(data.error || 'Prediction failed');
+    }
+  } catch (err) {
+    // Offline — use local rule-based fallback
+    const localResult = localRulePrediction(features);
+    renderPrediction(localResult);
+    document.getElementById('h_ai_risk_pct').value    = localResult.riskPercentage;
+    document.getElementById('h_ai_risk_level').value  = localResult.riskLevel;
+    document.getElementById('h_final_risk_pct').value = localResult.finalRisk;
+    document.getElementById('h_final_risk_level').value = localResult.finalRiskLevel;
+    document.getElementById('finalNav').style.display = 'flex';
+  } finally {
+    spinner.classList.add('d-none');
+    icon.classList.remove('d-none');
+  }
+}
+
+// ── Client-side rule-based fallback ────────────────────────────────────────
+function localRulePrediction(f) {
+  let score = 0;
+  const reasons = [];
+  const checks = [
+    ['Previous_MDR_Infection', 25, 'Previous MDR Infection'],
+    ['ICU_Admission', 18, 'ICU Admission'],
+    ['Carbapenem_Usage', 15, 'Carbapenem Usage'],
+    ['Contact_With_MDR_Patient', 12, 'MDR Patient Contact'],
+    ['HIV_Status', 12, 'HIV Positive'],
+    ['Immunocompromised', 11, 'Immunocompromised'],
+    ['Multiple_Antibiotics', 10, 'Multiple Antibiotics'],
+    ['Recurrent_Infection', 10, 'Recurrent Infection'],
+    ['Previous_Hospitalization', 9, 'Previous Hospitalization'],
+    ['Quinolone_Usage', 8, 'Quinolone Usage'],
+    ['Treatment_Adherence', 8, 'Treatment Non-Adherence'],
+    ['Cephalosporin_Usage', 7, 'Cephalosporin Usage'],
+    ['Diabetes', 6, 'Diabetes'],
+  ];
+  for (const [k, w, label] of checks) {
+    if (+f[k] === 1) { score += w; reasons.push({ feature: label, contribution: w }); }
+  }
+  const contacts = +f['Number_Of_MDR_Contacts'] || 0;
+  if (contacts > 0) { const s = Math.min(contacts * 5, 20); score += s; reasons.push({ feature: `${contacts} MDR Contact(s)`, contribution: s }); }
+  const abDays = +f['Antibiotic_Exposure_Days'] || 0;
+  if (abDays > 7) { const s = Math.min(Math.floor(abDays / 7) * 3, 12); score += s; reasons.push({ feature: `Antibiotics (${abDays}d)`, contribution: s }); }
+  if (+f['Age'] > 65) { score += 5; reasons.push({ feature: 'Age > 65', contribution: 5 }); }
+  const stay = +f['Length_of_Hospital_Stay'] || 0;
+  if (stay > 14) { score += 5; reasons.push({ feature: `Hospital Stay (${stay}d)`, contribution: 5 }); }
+  score = Math.min(score, 100);
+  const riskLevel = score <= 40 ? 'Low' : score <= 70 ? 'Moderate' : 'High';
+  const exposure = +f['Contact_With_MDR_Patient'] === 1 ? Math.min(25 + (contacts - 1) * 5, 60) : 0;
+  const finalRisk = Math.min(score * 0.8 + exposure * 0.2, 100).toFixed(1);
+  reasons.sort((a, b) => b.contribution - a.contribution);
+  return {
+    riskPercentage: score.toFixed(1),
+    riskLevel,
+    reasons: reasons.slice(0, 8),
+    exposureScore: exposure,
+    finalRisk: +finalRisk,
+    finalRiskLevel: +finalRisk <= 40 ? 'Low' : +finalRisk <= 70 ? 'Moderate' : 'High',
+    alerts: score > 70 ? [{ type: 'high', icon: '⚠️', message: 'High MDR Risk' }] : [],
+    recommendations: score > 70
+      ? ['Isolation Recommended', 'Laboratory Culture Test', 'Close Monitoring']
+      : score > 40
+      ? ['Enhanced Monitoring', 'Antibiotic Stewardship Review']
+      : ['Routine Precautions'],
+    modelUsed: 'Rule-Based (Offline)',
+  };
+}
+
+// ── Render prediction result ────────────────────────────────────────────────
+function renderPrediction(p) {
+  const lvl = (p.finalRiskLevel || p.riskLevel || 'Low').toLowerCase();
+  const pct  = p.finalRisk ?? p.riskPercentage;
+  const colorMap = { low: 'var(--success)', moderate: 'var(--warning)', high: 'var(--danger)' };
+  const color = colorMap[lvl] || 'var(--info)';
+
+  const alertHtml = (p.alerts || []).map(a => `
+    <div class="alert-banner-mdr ${a.type}">
+      <span class="alert-icon">${a.icon}</span>
+      <span class="alert-text">${a.message}</span>
+    </div>
+  `).join('');
+
+  const reasonHtml = (p.reasons || []).slice(0, 6).map(r => `
+    <div class="reason-chip">${r.feature}<span class="chip-val">+${r.contribution}%</span></div>
+  `).join('');
+
+  const recHtml = (p.recommendations || []).map(r => `
+    <div class="rec-item"><i class="bi bi-check2-circle me-2 text-success"></i>${r}</div>
+  `).join('');
+
+  document.getElementById('predResult').innerHTML = `
+    <style>
+      .alert-banner-mdr { display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:10px;margin-bottom:12px;font-weight:600; }
+      .alert-banner-mdr.high { background:rgba(239,68,68,.15);border:1px solid var(--danger);color:var(--danger); }
+      .alert-banner-mdr.moderate { background:rgba(245,158,11,.15);border:1px solid var(--warning);color:var(--warning); }
+      .alert-banner-mdr.critical { background:rgba(239,68,68,.25);border:2px solid var(--danger);color:var(--danger);animation:flash 1s infinite; }
+      @keyframes flash { 50%{opacity:.6} }
+      .score-row { display:flex;gap:20px;align-items:center;margin-bottom:20px;flex-wrap:wrap; }
+      .score-box { flex:1;min-width:120px;background:var(--bg-surface);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center; }
+      .score-box .sb-val { font-family:'Syne',sans-serif;font-size:26px;font-weight:800; }
+      .score-box .sb-lbl { font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px; }
+      .rec-item { padding:6px 0;font-size:13px;color:var(--text-secondary);border-bottom:1px solid var(--border); }
+      .rec-item:last-child { border-bottom:none; }
+      .xai-bar-row { display:flex;align-items:center;gap:10px;margin-bottom:8px; }
+      .xai-bar-label { width:180px;font-size:12px;color:var(--text-secondary);text-align:right;flex-shrink:0; }
+      .xai-bar-track { flex:1;height:8px;background:var(--border-strong);border-radius:4px;overflow:hidden; }
+      .xai-bar-fill { height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent-light)); }
+      .xai-bar-val { width:36px;font-size:11px;color:var(--warning);font-weight:700;text-align:right; }
+    </style>
+
+    ${alertHtml}
+
+    <div class="score-row">
+      <div class="score-box">
+        <div class="sb-val" style="color:${color}">${parseFloat(p.riskPercentage).toFixed(0)}%</div>
+        <div class="sb-lbl">AI Risk Score</div>
+      </div>
+      <div class="score-box">
+        <div class="sb-val" style="color:var(--info)">${parseFloat(p.exposureScore || 0).toFixed(0)}%</div>
+        <div class="sb-lbl">Exposure Score</div>
+      </div>
+      <div class="score-box">
+        <div class="sb-val" style="color:${color}">${parseFloat(pct).toFixed(0)}%</div>
+        <div class="sb-lbl">Final MDR Risk</div>
+        <div style="font-size:12px;margin-top:4px;font-weight:700;color:${color}">${(p.finalRiskLevel || p.riskLevel).toUpperCase()}</div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:12px;">
+          <i class="bi bi-graph-up me-2"></i>Risk Factors (XAI)
+        </div>
+        ${(p.reasons || []).map(r => {
+          const maxContrib = Math.max(...(p.reasons||[{contribution:25}]).map(x=>x.contribution));
+          const pct = Math.min(Math.round(r.contribution / maxContrib * 100), 100);
+          return `<div class="xai-bar-row">
+            <div class="xai-bar-label">${r.feature}</div>
+            <div class="xai-bar-track"><div class="xai-bar-fill" style="width:${pct}%"></div></div>
+            <div class="xai-bar-val">+${r.contribution}%</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="col-md-6">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:12px;">
+          <i class="bi bi-clipboard2-check me-2"></i>Clinical Recommendations
+        </div>
+        ${recHtml}
+        <div class="mt-3 text-muted" style="font-size:11px;">
+          <i class="bi bi-info-circle me-1"></i>Model: ${p.modelUsed || 'Random Forest'}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderError(msg) {
+  document.getElementById('predResult').innerHTML = `
+    <div class="text-center py-4 text-danger">
+      <i class="bi bi-exclamation-circle fs-4 d-block mb-2"></i>
+      Prediction error: ${msg}
+    </div>`;
+  document.getElementById('finalNav').style.display = 'flex';
+}
+</script>
+{% endblock %}

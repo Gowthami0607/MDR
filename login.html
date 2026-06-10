@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+  <!-- Animated background grid -->
+  <div class="auth-bg-grid"></div>
+  <div class="auth-bg-glow glow-1"></div>
+  <div class="auth-bg-glow glow-2"></div>
+
+  <div class="auth-card-wrap">
+    <!-- Left panel: branding -->
+    <div class="auth-brand-panel">
+      <div class="auth-brand-icon"><i class="bi bi-shield-plus-fill"></i></div>
+      <h1 class="auth-brand-title">MedGuard<br/>AI System</h1>
+      <p class="auth-brand-desc">
+        Hospital-grade MDR patient surveillance, contact risk tracking, and AI-powered infection prevention.
+      </p>
+      <div class="auth-feature-list">
+        <div class="auth-feature"><i class="bi bi-camera-video-fill"></i> Real-time CCTV Analysis</div>
+        <div class="auth-feature"><i class="bi bi-person-bounding-box"></i> Face Recognition</div>
+        <div class="auth-feature"><i class="bi bi-graph-up-arrow"></i> ML Risk Prediction</div>
+        <div class="auth-feature"><i class="bi bi-bell-fill"></i> Instant Alert System</div>
+      </div>
+    </div>
+
+    <!-- Right panel: form -->
+    <div class="auth-form-panel">
+      <div class="auth-form-header">
+        <h2>Welcome Back</h2>
+        <p>Sign in to your account</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }} mb-3">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.login') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <div class="form-group-float">
+          <input type="email" id="email" name="email" class="form-control-float"
+                 placeholder=" " required autocomplete="email"/>
+          <label for="email">Email Address</label>
+          <i class="bi bi-envelope-fill field-icon"></i>
+        </div>
+
+        <div class="form-group-float">
+          <input type="password" id="password" name="password" class="form-control-float"
+                 placeholder=" " required autocomplete="current-password"/>
+          <label for="password">Password</label>
+          <i class="bi bi-lock-fill field-icon"></i>
+          <button type="button" class="toggle-pw" onclick="togglePw('password')">
+            <i class="bi bi-eye-fill" id="pwIcon"></i>
+          </button>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between mb-4">
+          <label class="custom-check">
+            <input type="checkbox" name="remember_me"/>
+            <span class="checkmark"></span>
+            Remember me
+          </label>
+        </div>
+
+        <button type="submit" class="btn-auth">
+          <span>Sign In</span>
+          <i class="bi bi-arrow-right-circle-fill"></i>
+        </button>
+      </form>
+
+      <p class="auth-switch">
+        New user? <a href="{{ url_for('auth.signup') }}">Create an account</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  function togglePw(id) {
+    const inp = document.getElementById(id);
+    const icon = document.getElementById('pwIcon');
+    if (inp.type === 'password') {
+      inp.type = 'text';
+      icon.classList.replace('bi-eye-fill','bi-eye-slash-fill');
+    } else {
+      inp.type = 'password';
+      icon.classList.replace('bi-eye-slash-fill','bi-eye-fill');
+    }
+  }
+</script>
+{% endblock %}

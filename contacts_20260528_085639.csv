@@ -1,0 +1,5 @@
+id,person_a_name,person_a_id,person_b_name,person_b_id,person_b_is_mdr,duration_seconds,distance_meters,risk_score,risk_level,shap_reasons,zone,timestamp
+6a1802ed62a6a803fdc016bc,Kushbu Choudhary,Kushbu Choudhary,Person T12,Person T12,False,30.0,0.0,0.54,Medium,,general_ward,2026-05-28T08:55:09.687000
+6a18029a62a6a803fdc016ba,Kushbu Choudhary,Kushbu Choudhary,Person T2,Person T2,False,30.0,0.0,0.54,Medium,,general_ward,2026-05-28T08:53:46.828000
+6a16af4957a02da815f0ea91,Kushbu Choudhary,Kushbu Choudhary,Person T3,Person T3,False,30.0,1.08,0.54,Medium,,general_ward,2026-05-27T08:46:01.877000
+6a168e07ae6e81b368c51d31,Kushbu Choudhary,Kushbu Choudhary,Person T5,Person T5,False,30.0,1.05,0.54,Medium,,general_ward,2026-05-27T06:24:07.068000

@@ -1,0 +1,6 @@
+id,person_a_id,person_b_id,person_b_is_mdr,duration_seconds,distance_meters,risk_score,risk_level,zone,timestamp
+69ec731e9b6b90a1f41b64fa,69ec731e9b6b90a1f41b64f7,Alice Brown,True,30,,0.75,Low,Hospital Room 101,2026-04-25T07:54:06.769000
+69ec731e9b6b90a1f41b64fb,69ec731e9b6b90a1f41b64f7,Bob Wilson,True,45,,0.65,Low,Hospital Room 101,2026-04-24T07:54:06.769000
+69ec731e9b6b90a1f41b64fc,69ec731e9b6b90a1f41b64f7,Carol Davis,True,60,,0.55,Low,Hospital Room 101,2026-04-23T07:54:06.769000
+69ec731e9b6b90a1f41b64fd,69ec731e9b6b90a1f41b64f8,Eve Martinez,True,20,,0.45,Low,Clinic Waiting Area,2026-04-24T07:54:06.769000
+69ec731e9b6b90a1f41b64fe,69ec731e9b6b90a1f41b64f8,Frank Davis,True,30,,0.4,Low,Clinic Waiting Area,2026-04-23T07:54:06.769000

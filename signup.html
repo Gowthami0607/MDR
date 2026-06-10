@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Create Account{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+  <div class="auth-bg-grid"></div>
+  <div class="auth-bg-glow glow-1"></div>
+  <div class="auth-bg-glow glow-2"></div>
+
+  <div class="auth-card-wrap">
+    <div class="auth-brand-panel">
+      <div class="auth-brand-icon"><i class="bi bi-shield-plus-fill"></i></div>
+      <h1 class="auth-brand-title">MedGuard<br/>AI System</h1>
+      <p class="auth-brand-desc">
+        Join your hospital's intelligent surveillance platform. Select your role to get appropriate access.
+      </p>
+      <div class="auth-feature-list">
+        <div class="auth-feature"><i class="bi bi-shield-lock-fill"></i> Super Admin — Global governance</div>
+        <div class="auth-feature"><i class="bi bi-building"></i> Ward Admin — Manage ward patients</div>
+        <div class="auth-feature"><i class="bi bi-clipboard2-pulse-fill"></i> Infection Control Officer — Alerts + reports</div>
+        <div class="auth-feature"><i class="bi bi-heart-pulse-fill"></i> Doctor/Nurse — Clinical operations</div>
+      </div>
+    </div>
+
+    <div class="auth-form-panel">
+      <div class="auth-form-header">
+        <h2>Create Account</h2>
+        <p>Register your staff credentials</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }} mb-3">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.signup') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <div class="form-group-float">
+          <input type="text" id="full_name" name="full_name" class="form-control-float"
+                 placeholder=" " required/>
+          <label for="full_name">Full Name</label>
+          <i class="bi bi-person-fill field-icon"></i>
+        </div>
+
+        <div class="form-group-float">
+          <input type="email" id="email" name="email" class="form-control-float"
+                 placeholder=" " required/>
+          <label for="email">Email Address</label>
+          <i class="bi bi-envelope-fill field-icon"></i>
+        </div>
+
+        <div class="form-group-float">
+          <input type="password" id="password" name="password" class="form-control-float"
+                 placeholder=" " required/>
+          <label for="password">Password</label>
+          <i class="bi bi-lock-fill field-icon"></i>
+        </div>
+
+        <div class="form-group-float">
+          <input type="password" id="confirm_password" name="confirm_password"
+                 class="form-control-float" placeholder=" " required/>
+          <label for="confirm_password">Confirm Password</label>
+          <i class="bi bi-lock-fill field-icon"></i>
+        </div>
+
+        <div class="form-group-float mb-4">
+          <select id="role" name="role" class="form-control-float form-select-float" required>
+            <option value="" disabled selected></option>
+            <option value="super_admin">Super Admin</option>
+            <option value="admin">Admin</option>
+            <option value="ward_admin">Ward Admin</option>
+            <option value="infection_control_officer">Infection Control Officer</option>
+            <option value="doctor">Doctor</option>
+            <option value="nurse">Nurse</option>
+            <option value="viewer">Viewer</option>
+          </select>
+          <label for="role">Role</label>
+          <i class="bi bi-person-badge-fill field-icon"></i>
+        </div>
+
+        <button type="submit" class="btn-auth">
+          <span>Create Account</span>
+          <i class="bi bi-person-check-fill"></i>
+        </button>
+      </form>
+
+      <p class="auth-switch">
+        Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
